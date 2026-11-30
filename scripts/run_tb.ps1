@@ -31,7 +31,7 @@ $Build = Join-Path $Root 'build\sim'
 # Imagens de memoria referenciadas pelo .xpr (sintese e simulacao).
 $MemDir = Join-Path $Root 'processador_riscV.srcs\sources_1\imports\new'
 
-$Pkgs = @('opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg') |
+$Pkgs = @('opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg', 'pre_pkg') |
     ForEach-Object { Join-Path $Rtl "$_.sv" }
 
 # Fontes de cada testbench (alem dos packages). A ordem importa:

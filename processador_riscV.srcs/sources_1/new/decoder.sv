@@ -63,6 +63,7 @@ module decoder
     input  logic                 clk,
     input  logic [31:0]          instruction_i,
     input  logic [XLEN-1:0]      written_data_i,
+    input  logic                 reg_write_i,   // PROTOTIPO D
 
     output logic [XLEN-1:0]      rs1_o,
     output logic [XLEN-1:0]      rs2_o,
@@ -97,7 +98,7 @@ module decoder
         .REG_XLEN(REG_XLEN)
     ) register_file_inst (
         .clk              (clk),
-        .written_enable_i (register_file_written_enable_o),
+        .written_enable_i (reg_write_i),
         .written_data_i   (written_data_i),
         .written_add_i    (rd),
         .rs1_add_i        (rs1_add),

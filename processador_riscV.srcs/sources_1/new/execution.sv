@@ -89,7 +89,9 @@ module execution
     output logic            branch_taken_o,
     output logic [XLEN-1:0] mem_addr_o,
     output logic            mem_io_o,
-    output logic            mem_page0_o
+    output logic            mem_page0_o,
+    output logic            mem_carry_o,    // PROTOTIPO DL2
+    output logic            ram_okA_o, ram_okB_o, io_okA_o, io_okB_o
 );
 
     logic [XLEN-1:0] alu_a;
@@ -219,6 +221,12 @@ module execution
     assign page0_mid = (rs1_hi == 20'h00000);
     assign page0_inc = (rs1_hi == 20'hFFFFF);   // rs1_hi + 1 == 0
     assign page0_dec = (rs1_hi == 20'h00001);   // rs1_hi - 1 == 0
+
+    assign mem_carry_o = addr_low[12];
+    assign ram_okA_o = imm_i[11] ? page0_mid : page0_inc;   // carry = 1
+    assign ram_okB_o = imm_i[11] ? page0_dec : page0_mid;   // carry = 0
+    assign io_okA_o  = imm_i[11] ? io_mid : io_inc;
+    assign io_okB_o  = imm_i[11] ? io_dec : io_mid;
 
     always_comb begin
         case ({imm_i[11], addr_low[12]})

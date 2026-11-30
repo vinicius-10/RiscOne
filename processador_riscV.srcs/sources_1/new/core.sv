@@ -84,6 +84,9 @@ module core #(
     import alu_pkg::*;
     import branch_pkg::*;
     import mem_pkg::*;
+    import pre_pkg::*;
+    ctrl_t           ctrl;
+    logic [31:0]     imm_pre;
 
     logic [XLEN-1:0] pc;
     logic [XLEN-1:0] pc_next;
@@ -92,7 +95,11 @@ module core #(
     logic [XLEN-1:0] rs1_data;
     logic [XLEN-1:0] rs2_data;
     logic [XLEN-1:0] immediate;
-    logic [XLEN-1:0] data_memory_data;
+    logic [31:0]     ram_word;
+    logic [31:0]     io_word;
+    logic            ram_valid;
+    logic [127:0]    io_in_all;
+    logic            mem_carry, ram_okA, ram_okB, io_okA, io_okB;
     logic [XLEN-1:0] alu_result;
     logic [XLEN-1:0] data_memory_addr;
     logic            data_memory_addr_io;     // endereco no MMIO (sem esperar o somador)
@@ -123,28 +130,45 @@ module core #(
         .new_pc_i    (pc_branch),
         .instr_o     (instruction),
         .pc_o        (pc),
-        .pc_next     (pc_next)
+        .pc_next     (pc_next),
+        .imm_o       (imm_pre),
+        .ctrl_o      (ctrl)
     );
 
     decoder #(.XLEN(XLEN)) decoder_inst (
         .clk                              (clk),
         .instruction_i                    (instruction),
         .written_data_i                   (write_back_data),
+        .reg_write_i                      (ctrl.reg_write),
         .rs1_o                            (rs1_data),
         .rs2_o                            (rs2_data),
-        .imm_o                            (immediate),
-        .execution_alu_control_o          (alu_control),
-        .execution_branch_control_o       (branch_control),
-        .execution_branch_enable_o        (branch_enable),
-        .execution_control_alu_a_o        (alu_a_select),
-        .execution_control_alu_b_o        (alu_b_select),
-        .search_pc_write_o                (pc_write_enable),
-        .data_memory_mem_write_o          (data_memory_write_enable),
-        .data_memory_mem_width_o          (data_memory_width),
-        .data_memory_mem_signed_o         (data_memory_signed),
-        .register_file_written_enable_o   (register_write_enable),
-        .write_back_mem_to_reg_o          (mem_to_reg)
+        .imm_o                            (),
+        .execution_alu_control_o          (),
+        .execution_branch_control_o       (),
+        .execution_branch_enable_o        (),
+        .execution_control_alu_a_o        (),
+        .execution_control_alu_b_o        (),
+        .search_pc_write_o                (),
+        .data_memory_mem_write_o          (),
+        .data_memory_mem_width_o          (),
+        .data_memory_mem_signed_o         (),
+        .register_file_written_enable_o   (),
+        .write_back_mem_to_reg_o          ()
     );
+
+    // PROTOTIPO D: controle e imediato vindos dos registradores pre-decodificados.
+    assign immediate                = imm_pre;
+    assign alu_control              = ctrl.alu;
+    assign branch_control           = ctrl.br;
+    assign branch_enable            = ctrl.br_en;
+    assign alu_a_select             = ctrl.a_sel;
+    assign alu_b_select             = ctrl.b_sel;
+    assign pc_write_enable          = ctrl.pc_write;
+    assign data_memory_write_enable = ctrl.mem_write;
+    assign data_memory_width        = ctrl.width;
+    assign data_memory_signed       = ctrl.sgn;
+    assign register_write_enable    = ctrl.reg_write;
+    assign mem_to_reg               = ctrl.mem_to_reg;
 
     execution #(.XLEN(XLEN)) execution_inst (
         .pc_next_i       (pc_next),
@@ -163,7 +187,12 @@ module core #(
         .branch_taken_o  (branch_taken),
         .mem_addr_o      (data_memory_addr),
         .mem_io_o        (data_memory_addr_io),
-        .mem_page0_o     (data_memory_addr_page0)
+        .mem_page0_o     (data_memory_addr_page0),
+        .mem_carry_o     (mem_carry),
+        .ram_okA_o       (ram_okA),
+        .ram_okB_o       (ram_okB),
+        .io_okA_o        (io_okA),
+        .io_okB_o        (io_okB)
     );
 
     data_memory #(
@@ -179,7 +208,10 @@ module core #(
         .addr_io_i   (data_memory_addr_io),
         .addr_page0_i(data_memory_addr_page0),
         .data_i      (rs2_data),
-        .data_o      (data_memory_data),
+        .ram_word_o  (ram_word),
+        .io_word_o   (io_word),
+        .io_in_all_o (io_in_all),
+        .ram_valid_o (ram_valid),
         .io_in0_i    (io_in0_i),
         .io_in1_i    (io_in1_i),
         .io_in2_i    (io_in2_i),
@@ -192,8 +224,18 @@ module core #(
 
     write_back #(.XLEN(XLEN)) write_back_inst (
         .alu_result_i(alu_result),
-        .mem_data_i  (data_memory_data),
-        .mem_to_reg_i(mem_to_reg),
+        .ram_word_i   (ram_word),
+        .io_word_i    (io_word),
+        .io_in_all_i  (io_in_all),
+        .mem_to_reg_i (mem_to_reg),
+        .mem_width_i  (data_memory_width),
+        .mem_signed_i (data_memory_signed),
+        .addr_low_i   (data_memory_addr[11:0]),
+        .carry_i      (mem_carry),
+        .ram_okA_i    (ram_okA),
+        .ram_okB_i    (ram_okB),
+        .io_okA_i     (io_okA),
+        .io_okB_i     (io_okB),
         .wb_data_o   (write_back_data)
     );
 

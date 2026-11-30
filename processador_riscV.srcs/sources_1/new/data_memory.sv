@@ -54,7 +54,10 @@ module data_memory
     input  logic             addr_io_i,
     input  logic             addr_page0_i,
     input  logic [XLEN-1:0]  data_i,
-    output logic [XLEN-1:0]  data_o,
+    output logic [31:0]      ram_word_o,
+    output logic [31:0]      io_word_o,
+    output logic [127:0]     io_in_all_o,     // PROTOTIPO DL3R: {in3, in2, in1, in0}
+    output logic             ram_valid_o,
     
     // Entradas e saídas genéricas de E/S (MMIO)
     input  logic [31:0]      io_in0_i,
@@ -122,39 +125,10 @@ module data_memory
     logic        sign_h;
     logic [31:0] load_data;
 
-    always_comb begin
-        if (ram_addr_valid)
-            ram_word_data = mem[word_addr];
-        else
-            ram_word_data = '0;
-    end
-
-    // A selecao de byte/halfword e a extensao de sinal valem tanto para a RAM
-    // quanto para o MMIO (ex.: LBU em 0x4000_0011 retorna io_in0_i[15:8]).
-    assign word_data = is_io_space ? io_data_out : ram_word_data;
-
-    always_comb begin
-        case (byte_offset)
-            2'b00:  byte_sel = word_data[7:0];
-            2'b01:  byte_sel = word_data[15:8];
-            2'b10:  byte_sel = word_data[23:16];
-            2'b11:  byte_sel = word_data[31:24];
-        endcase
-    end
-
-    assign half_sel = byte_offset[1] ? word_data[31:16] : word_data[15:0];
-
-    assign sign_b = (mem_signed_i == MEM_SIGNED) & byte_sel[7];
-    assign sign_h = (mem_signed_i == MEM_SIGNED) & half_sel[15];
-
-    always_comb begin
-        case (mem_width_i)
-            MEM_WIDTH_BYTE: load_data = {{24{sign_b}}, byte_sel};
-            MEM_WIDTH_HALF: load_data = {{16{sign_h}}, half_sel};
-            MEM_WIDTH_WORD: load_data = word_data;
-            default:        load_data = word_data;
-        endcase
-    end
+    assign ram_word_o  = mem[word_addr];
+    assign ram_valid_o = ram_addr_valid;
+    assign io_word_o   = io_data_out;
+    assign io_in_all_o = {io_in3_i, io_in2_i, io_in1_i, io_in0_i};
 
     // =========================================================================
     // LÓGICA DE ESCRITA (Síncrona)
@@ -237,6 +211,6 @@ module data_memory
     // =========================================================================
     // MULTIPLEXADOR DE SAÍDA FINAL (Caminho Crítico Otimizado)
     // =========================================================================
-    assign data_o = load_data;
+
 
 endmodule
