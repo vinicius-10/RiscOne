@@ -51,6 +51,7 @@ module alu import alu_pkg::*; #(
     input  logic [XLEN-1:0] a_i,
     input  logic [XLEN-1:0] b_i,
     input  alu_op_t         alu_op_i,
+    input  logic [4:0]      shamt_i,   // protótipo pB2: deslocamento direto da instrução
     output logic [XLEN-1:0] alu_o
 );
 
@@ -96,19 +97,23 @@ module alu import alu_pkg::*; #(
     // --------------------------------------------------------
     // 3. Bloco de Deslocamento (Barrel Shifter)
     // --------------------------------------------------------
+    // Protótipo pB: um só deslocador à direita. No SLL a palavra entra e sai
+    // invertida (bit i <-> bit XLEN-1-i); no SRA o bit de preenchimento é a[31].
     logic [XLEN-1:0] res_shift;
+    logic [XLEN-1:0] sh_in, sh_out;
+    logic            sh_left, sh_fill;
+    assign sh_left = (alu_op_i == OP_SLL);
+    assign sh_fill = (alu_op_i == OP_SRA) & a_i[XLEN-1];
     always_comb begin
-        case (alu_op_i)
-            OP_SLL:  res_shift = a_i << b_i[4:0];
-            OP_SRL:  res_shift = a_i >> b_i[4:0];
-            OP_SRA:  res_shift = $signed(a_i) >>> b_i[4:0];
-            default: res_shift = '0;
-        endcase
+        for (int i = 0; i < XLEN; i++)
+            sh_in[i] = sh_left ? a_i[XLEN-1-i] : a_i[i];
+    end
+    assign sh_out = XLEN'($signed({sh_fill, sh_in}) >>> shamt_i);
+    always_comb begin
+        for (int i = 0; i < XLEN; i++)
+            res_shift[i] = sh_left ? sh_out[XLEN-1-i] : sh_out[i];
     end
 
-    // --------------------------------------------------------
-    // 4. Multiplexador Final
-    // --------------------------------------------------------
     always_comb begin
         case (alu_op_i)
             OP_ADD, OP_SUB, OP_SLT, OP_SLTU:   alu_o = res_arith;

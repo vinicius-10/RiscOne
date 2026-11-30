@@ -83,6 +83,8 @@ module execution
     input  logic            control_alu_a,
     input  logic [1:0]      control_alu_b,
     input  logic [2:0]      funct3_i,
+    input  logic            op_reg_i,     // protótipo pB2: instr[5] (1 = OP, shamt de rs2)
+    input  logic [4:0]      shamt_imm_i,  // protótipo pB2: instr[24:20]
 
     output logic [XLEN-1:0] pc_branch_o,
     output logic [XLEN-1:0] alu_result_o,
@@ -127,6 +129,7 @@ module execution
         .a_i     (alu_a),
         .b_i     (alu_b),
         .alu_op_i(alu_control_i),
+        .shamt_i (op_reg_i ? reg_data2_i[4:0] : shamt_imm_i),
         .alu_o   (alu_result)
     );
 
