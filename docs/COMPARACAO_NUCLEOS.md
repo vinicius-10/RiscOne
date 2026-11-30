@@ -1,6 +1,6 @@
 # Comparação com núcleos RISC-V monociclo de terceiros
 
-Medição feita em 25/11/2026 no worktree `processador_riscV_comparacao` (branch `comparacao-artigos`,
+Medição feita em 25/11/2026 no worktree `processador_riscV_comparacao` (branch `comparacao-nucleos`,
 pasta `comparacao/`). Lá ficam, para cada núcleo: o clone, os patches, o wrapper, os relatórios do Vivado
 (`NN_*/build/final/`), o relatório de montagem (`NN_*/NOTAS.md`) e a análise de código (`NN_*/DIFERENCAS.md`).
 
