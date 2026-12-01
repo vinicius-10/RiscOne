@@ -11,7 +11,7 @@
     Copia tcc/ para build/tcc (ignorado pelo git) e compila la, para nao
     sujar tcc/ com auxiliares. PDF final: build/tcc/main.pdf.
     Sequencia: pdflatex -> bibtex -> makeglossaries/makeindex -> pdflatex x2.
-    -shell-escape e Pygments sao exigidos pelo pacote minted (carregado no main.tex).
+    O modelo tambem compila no TeX Live mais recente, usado no Overleaf.
     Codigo de saida: 0 se o PDF foi gerado sem erros, 1 caso contrario.
 #>
 param(
@@ -29,23 +29,11 @@ if (-not (Test-Path (Join-Path $TexBin 'pdflatex.exe'))) {
     Write-Error "pdflatex nao encontrado em $TexBin (use -TexBin ou `$env:TEXLIVE_BIN)."
 }
 
-# pygmentize (minted): procura a pasta Scripts ao lado do site-packages do Pygments.
-$pyPath = $null
-try {
-    $site = (& python -c "import pygments,os;print(os.path.dirname(os.path.dirname(pygments.__file__)))" 2>$null)
-    if ($site) {
-        foreach ($cand in @((Join-Path (Split-Path $site) 'Scripts'), (Join-Path (Split-Path (Split-Path $site)) 'Scripts'))) {
-            if (Test-Path (Join-Path $cand 'pygmentize.exe')) { $pyPath = $cand; break }
-        }
-    }
-} catch {}
-if (-not $pyPath) { Write-Warning 'pygmentize nao encontrado (python -m pip install --user pygments); minted vai falhar.' }
-
 if ($Clean -and (Test-Path $Out)) { Remove-Item -Recurse -Force $Out }
 New-Item -ItemType Directory -Force $Out | Out-Null
 Copy-Item -Path (Join-Path $Src '*') -Destination $Out -Recurse -Force
 
-$env:PATH = ((@($TexBin, $pyPath) | Where-Object { $_ }) -join ';') + ';' + $env:PATH
+$env:PATH = $TexBin + ';' + $env:PATH
 
 Push-Location $Out
 try {
@@ -55,7 +43,7 @@ try {
         & (Join-Path $TexBin "$exe.exe") @argv *> $log
         return $LASTEXITCODE
     }
-    $tex = @('-shell-escape', '-interaction=nonstopmode', '-file-line-error', 'main.tex')
+    $tex = @('-interaction=nonstopmode', '-file-line-error', 'main.tex')
 
     Write-Host '[1/5] pdflatex'
     Run pdflatex $tex 'run1.txt' | Out-Null
@@ -83,7 +71,7 @@ try {
     $pages = if ($m) { $m.Matches[0].Groups[1].Value } else { '?' }
 
     function Show([string]$title, $lines) {
-        $n = @($lines).Count
+        $n = @($lines | Where-Object { $_ }).Count  # lista vazia chega aqui como $null
         if ($n -eq 0) { return }
         Write-Host "`n$title ($n):"
         $lines | Select-Object -First $max | ForEach-Object { Write-Host "  $_" }

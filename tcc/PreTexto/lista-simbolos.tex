@@ -6,14 +6,21 @@
 
 \listadesimbolos%% Formatação da lista de símbolos
 
-\begin{listadeSimbolosGerais}%% Ambiente listadenotacoes (Notações: Símbolo & Definição & \unidade{Unidade} \\)
-Ca                    & Cálcio                       & \\
+
+  \begin{Spacing}{1.0}%% Espaçamento simples entre linhas
+    \section*{}%% Seção sem título
+    \normalsize
+    \noindent\begin{tabular}{@{}p{25mm}@{}p{110mm}@{}>{\hspace*{\fill}}p{25mm}@{}}%% 
+Ca                    & Cálcio                       &  \\
 Mg                   & Magnésio           & \\
 T                      & Temperatura        & \\
 V                       & Volume            & \\
 P                       & Pressão           &\\
-\end{listadeSimbolosGerais}
+    \end{tabular}
+  \end{Spacing}
+  \vspace*{0pt}%% Espaçamento vertical
 
+\vspace{1cm}\noindent\textcolor{red}{Elemento opcional. Relação dos símbolos conforme ocorrência no texto, seguidos do respectivo significado.}
 
 
 
@@ -42,7 +49,5 @@ P                       & Pressão           &\\
 % $L$ & Fase líquida & \\
 % $S$ & Fase sólida  & \\
 % \end{listadesubscritos}
-
-% 
 
 %% Obs.: comente ou remova as linhas correspondentes ao ambiente que se deseja remover desta lista.

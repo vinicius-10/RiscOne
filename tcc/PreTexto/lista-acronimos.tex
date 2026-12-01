@@ -8,45 +8,51 @@
 
 \listadeabrevsiglaseacr%% Formatação da lista de abreviaturas, siglas e acrônimos
 
-%% ATENÇÃO - não use esse arquivo, utilize o lista-simbolos.tex
-
 % \begin{listadeabreviaturas}%% Ambiente listadeabreviaturas (Abreviaturas: Representação & Definição \\)
-% %% ATENÇÃO - não use esse arquivo, utilize o lista-simbolos.tex
-% %% as abreviaturas estão lá também...
 % art. & Artigo   \\
 % cap. & Capítulo \\
 % sec. & Seção    \\
 
 % \end{listadeabreviaturas}
 
-\begin{listadesiglas}%% Ambiente listadesiglas (Siglas: Representação & Definição \\)
-%% ATENÇÃO - não use esse arquivo, utilize o lista-simbolos.tex
-%ABNT  & Associação Brasileira de Normas Técnicas                              %     \\
+% \begin{listadesiglas}%% Ambiente listadesiglas (Siglas: Representação & Definição \\)
+% ABNT  & Associação Brasileira de Normas Técnicas                                   \\
+% Coef. & Coeficiente                                                                \\
+% IBGE   & Instituto Brasileiro de Geografia e Estatística                            \\
+% NBR   & Normas Brasileiras                                                          \\
+% UTFPR & Universidade Tecnológica Federal do Paraná                                 \\
+% \end{listadesiglas}
 
-AI   & \textit{Artificial Intelligence} \\
-ALU  & \textit{Arithmetic Logic Unit} \\
-CISC & \textit{Complex Instruction Set Computer}\\
-CPI  & \textit{Cycles Per Instruction} \\
-CU   & \textit{Control Unit} \\
-FPGA & \textit{Field-Programmable Gate Array} \\
-HDL  & \textit{Hardware Description Language} \\
-HPC  & \textit{High-Performance Computing} \\
-I/O  & \textit{Input/Output} \\
-ISA  & \textit{Instruction Set Architecture} \\
-LLM  & \textit{Large Language Models} \\
-PC   & \textit{Program Counter} \\
-RISC & \textit{Reduced Instruction Set Computer} \\
-BRAM & \textit{Block RAM} \\
-CLB  & \textit{Configurable Logic Block} \\
-LUT  & \textit{Lookup Table} \\
-
-
-\end{listadesiglas}
-
-%\vspace{1cm}\noindent\textcolor{red}{Elemento opcional. Relação em ordem alfabética das abreviaturas e siglas presentes no texto, seguidas do respectivo significado.}
+% \vspace{1cm}\noindent\textcolor{red}{Elemento opcional. Relação em ordem alfabética das abreviaturas e siglas presentes no texto, seguidas do respectivo significado.}
 
 %\begin{listadeacronimos}%% Ambiente listadeacronimos (Acrônimos: Representação & Definição \\)
 %Gimp & Programa de Manipulação de Imagem GNU, do inglês \textit{GNU Image Manipulation Program} \\
 %\end{listadeacronimos}
 
 %% Obs.: comente ou remova as linhas correspondentes ao ambiente que se deseja remover desta lista.
+
+%% Troque BRAM pela sigla mais longa da sua lista. Não remova os colchetes: sem eles, sobra uma linha vazia após cada sigla.
+\begin{Spacing}{1}%% Espaçamento simples entre linhas
+\begin{acronym}[BRAM]
+\acro{AI}{\textit{Artificial Intelligence}}
+\acro{ALU}{\textit{Arithmetic Logic Unit}}
+\acro{ASIC}{\textit{Application-Specific Integrated Circuit}}
+\acro{BRAM}{\textit{Block RAM}}
+\acro{CISC}{\textit{Complex Instruction Set Computer}}
+\acro{CLB}{\textit{Configurable Logic Block}}
+\acro{CPI}{\textit{Cycles Per Instruction}}
+\acro{CU}{\textit{Control Unit}}
+\acro{FPGA}{\textit{Field-Programmable Gate Array}}
+\acro{HDL}{\textit{Hardware Description Language}}
+\acro{HPC}{\textit{High-Performance Computing}}
+\acro{IO}[I/O]{\textit{Input/Output}}
+\acro{ISA}{\textit{Instruction Set Architecture}}
+\acro{LLM}{\textit{Large Language Model}}
+\acroplural{LLM}[LLMs]{\textit{Large Language Models}}
+\acro{LUT}{\textit{Lookup Table}}
+\acro{NOP}{\textit{No Operation}}
+\acro{PC}{\textit{Program Counter}}
+\acro{RISC}{\textit{Reduced Instruction Set Computer}}
+\acro{WNS}{\textit{Worst Negative Slack}}
+\end{acronym}
+\end{Spacing}

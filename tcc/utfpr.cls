@@ -1,64 +1,17 @@
-%%%% utfpr.cls, 2022/08/10, 2.5
-%%%% Copyright (C) 2020 Vinicius Pegorini (vinicius@utfpr.edu.br)
-%%
-%% This work may be distributed and/or modified under the conditions of the
-%% LaTeX Project Public License, either version 1.3 of this license or (at your
-%% option) any later version.
-%% The latest version of this license is in
-%%   http://www.latex-project.org/lppl.txt
-%% and version 1.3 or later is part of all distributions of LaTeX version
-%% 2005/12/01 or later.
-%%
-%% This work has the LPPL maintenance status `maintained'.
-%%
-%% The Current Maintainer of this work is Vinicius Pegorini.
-%% Updated by:
-%% - Marco Aurélio Graciotto Silva;
-%% - Rogério Aparecido Gonçalves;
-%% - Luiz Arthur Feitosa dos Santos.
-%%
-%% - versão 2.6 atualizada por Silvio Sanches em abril de 2025, a pedido da biblioteca da UTFPR-CP
+%%%% Classe para trabalhos acadêmicos da UTFPR
+%% Copyright (C) 2020 Vinicius Pegorini. Modificada; créditos, avisos e mudanças: readme.md
+%% Licença: LPPL 1.3 ou posterior (http://www.latex-project.org/lppl.txt)
 
-%% This work consists of the files utfpr.cls, main.tex, and
-%% variaveis.tex.
-%%
-%% A brief description of this work is in readme.md.
-
-%% ####################################################
-%%
-%% >> Atenção - Leia isso antes de usar esse template<< 
-%%
-%% Esse template foi desenvolvido por professores,  com a intenção de ajudar os alunos com as entregas na biblioteca. Não há uma equipe especializada e dedicada mantendo tal template, mas sim professores trabalhando além das suas funções básicas, que são: ensino, pesquisa e extensão.
-%
-%% Também os mantenedores deste template não são especializados em LaTeX, muito menos em normas da ABNT. Todos que contribuíram com o template fizeram isso visando deixá-lo o mais próximo possível das normas da ABNT e das regras, anseios e expectativas da biblioteca da UTFPR. É muito importante entender que os desenvolvedores do template não têm relação direta com a biblioteca ou com a ABNT. Ou seja, não são os desenvolvedores do template que ditam as regras e normas dos textos que devem ser entregues à biblioteca.
-
-%%É válido informar também, que como não há uma equipe dedicada e especializada, o tempo para colaborar com o template é curto. Desta forma, pode ser que não sejam empregadas as melhores técnicas, métodos e ferramentas para o desenvolvimento do template. Também pode acontecer do template não atender completamente todos os anseios e exigências da ABNT e da biblioteca, pois por exemplo, muitas regras de redação possuem questões interpretativas. Assim, o template sempre estará em contínua evolução e seria extremamente interessante que as pessoas (alunos,  professores,  técnicos e entusiastas) colaborarem com a evolução do template. Toda ajuda será bem vinda! Isso pode ser feito enviando e-mail para os desenvolvedores, desta forma, assim que possível esses vão tentar melhorar o template.
-
-%%O template é apenas mais uma ferramenta para o desenvolvimento de trabalhos para a biblioteca. Todavia, podem existir outros templates LaTeX. Assim como há templates em outros formatos, que não o LaTeX. O mais importante é que qualquer pessoa, utilizando a princípio qualquer ferramenta, pode desenvolver textos que atendem os requisitos da biblioteca apenas estudando, interpretando e seguindo as regras da UTFPR e da ABNT, que estão disponíveis na página Web da instituição. O template é só um facilitador.
-
-%%Por fim,  é necessário entender que infelizmente o ambiente LaTeX pode ser complexo e gerar resultados distintos dependendo do: sistema operacional,  pacotes LaTeX utilizados,  configurações alteradas, editor utilizado, a forma que está sendo redigida textos, figuras,  etc. Assim não há como garantir que o resultado final será o esperado.  Dito tudo isso,  >>UTILIZE ESSE TEMPLATE POR SUA CONTA E RISCO<<. Os desenvolvedores e colaboradores deste template não se responsabilizam pelo resultado do uso deste template e se eximem de qualquer responsabilidade.
-
-%###################################################
-
-%% Identificação e modificações
+%% Identificação
 \NeedsTeXFormat{LaTeX2e}[2005/12/01]
 \ProvidesClass{utfpr}[2021/10/28 v2.0]
 
-% \ProvidesClass{utfprpb}[2020/05/10 v1.0]
-%% -- Criação dos arquivos constituintes deste projeto.
-
-%% luiz
-% Configure line spacing
-%
 \RequirePackage{setspace}
 
 
 
-%% luiz end
-
 %% Classe e opções
 \RequirePackage{color}%% Controle de cores em documentos LaTeX
-%\RequirePackage{xcolor}%% Controle de cores em documentos LaTeX
 \RequirePackage{substr}%% Controle de substrings em strings
 \DeclareOption*{\PassOptionsToClass{\CurrentOption}{abntex2}}%% Envio das opções atuais para a classe abntex2
 %% -- Opções da classe utfpr
@@ -71,9 +24,8 @@
 \DeclareOption{fontearial}{\typeout{-----> Option: fontearial}\gdef\@tipodefonte{\sfdefault}}%% Arial
 \DeclareOption{fontecourier}{\typeout{-----> Option: fontecourier}\gdef\@tipodefonte{\ttdefault}}%% Courier
 %%    -- Cores nos vínculos (padrões: citecolor = green, filecolor = cyan, linkcolor = red, urlcolor = magenta)
-\definecolor{bblue}{rgb}{0, 0, 0.25}%% Definição do azul escuro (modificado)
-\definecolor{gray}{rgb}{0.5, 0.5, 0.5}%% Definição do cinza (modificado)
-\definecolor{redd}{rgb}{1, 0, 0}%% Definição do cinza (modificado)
+\definecolor{bblue}{rgb}{0, 0, 0.25}%% Azul-escuro
+\definecolor{gray}{rgb}{0.5, 0.5, 0.5}%% Cinza
 \def\@cordosvinculos{black}%% Preto
 \DeclareOption{vinculoscoloridos}{\typeout{-----> Option: vinculoscoloridos}\def\@cordosvinculos{bblue}}%% Azul escuro
 \def\@citecolor{\@cordosvinculos}%% Cor das citações
@@ -83,15 +35,15 @@
 
 %%    -- Remoção do recuo dos itens no sumário
 \newif\if@semrecuonosumario%% Condicional para remoção do recuo dos itens no sumário
-\@semrecuonosumariofalse%% Remove
-\DeclareOption{semrecuonosumario}{\typeout{-----> Option: semrecuonosumario}\@semrecuonosumariotrue}%% Adiciona
+\@semrecuonosumariofalse%% Padrão
+\DeclareOption{semrecuonosumario}{\typeout{-----> Option: semrecuonosumario}\@semrecuonosumariotrue}%% Remove o recuo
 %%    -- Compilação de glossários e índices utilizando makeindex
 \newif\if@usemakeindex%% Condicional para compilação de glossários e índices utilizando makeindex
 \@usemakeindexfalse%% Desabilita
 \DeclareOption{usemakeindex}{\typeout{-----> Option: usemakeindex}\@usemakeindextrue}%% Habilita
 %%    -- Alinhamento das legendas
 \newif\if@legendascentralizadas%% Condicional para o alinhamento das legendas
-\@legendascentralizadastrue%% À esquerda
+\@legendascentralizadastrue%% Centralizado (padrão)
 \DeclareOption{legendascentralizadas}{\typeout{-----> Option: legendascentralizadas}\@legendascentralizadastrue}%% Centralizado
 %%    -- Folha de aprovação do programa de pós-graduação
 \newif\if@aprovacaoestiloppg%% Condicional para a folha de aprovação do programa de pós-graduação
@@ -106,6 +58,12 @@
 \@linhasdeassinaturasfalse%% Remove as linhas
 \DeclareOption{linhasdeassinaturas}{\typeout{-----> Option: linhasdeassinaturas}\@linhasdeassinaturastrue}%% Adiciona as linhas
 \ProcessOptions\relax%% Processamento das opções
+%% O memoir 3.8.5 removeu \settocpreprocessor, mas o abnTeX2 ainda precisa dele para o
+%% sumário da NBR 6027 (sem ele, usa o tradicional). O gancho interno continua no memoir.
+\newcommand\utfpr@settocpreprocessor[2]{\@namedef{#1@f@rtoc@before@write@hook}{#2}}
+\AddToHook{class/memoir/after}{%
+  \ifdefined\settocpreprocessor\else\let\settocpreprocessor\utfpr@settocpreprocessor\fi
+}
 \LoadClass{abntex2}%% Carregamento da classe abntex2
 
 %% Pacotes carregados
@@ -124,16 +82,13 @@
 \fi
 \RequirePackage{fix-cm}%% Fontes "Computer Modern" em tamanhos arbitrários
 \RequirePackage{hyphenat}%% Hifenização de palavras
-%luiz:
-%\RequirePackage[brazilian, hyperpageref]{backref}%% Páginas das citações nas referências
-% luiz - as opções não são passadas aqui, procure anteriormente por \citeoption
+%% As opções são definidas mais abaixo, com \citeoption
 \RequirePackage[alf]{abntex2cite}%% Citações padrão ABNT (autor-data)
 \ifpdf%% Compilação com pdflatex
 \else%% Compilação com latex
   \@ifpackageloaded{breakurl}%% Verificação do pacote breakurl
     {\PassOptionsToPackage{hyphenbreaks}{breakurl}}{\RequirePackage[hyphenbreaks]{breakurl}}%% Quebra de linha em endereços da web
 \fi
-% \RequirePackage[showframe]{geometry}
 \RequirePackage{geometry}
 \RequirePackage{lastpage}%% Referência da última página
 \RequirePackage{algorithmic}%% Ferramenta para tipografar um algoritmo em pseudocódigo
@@ -146,7 +101,6 @@
 \RequirePackage{etoolbox}%% Caixa de ferramentas para programadores LaTeX usando e-TEX
 \RequirePackage{indentfirst}%% Recuo do primeiro parágrafo após cabeçalho da seção
 \RequirePackage{morewrites}%% Espaços adicionais para comandos \write*
-\RequirePackage{tocloft}
 %% Configurações do pacote hyperref
 \hypersetup{%% Opções do pacote hyperref
   breaklinks=true,%%
@@ -162,20 +116,6 @@
 }
 
 
-
-% luiz? comentado pois as normas da ABNT não utilizam o Citado na p[agina]
-%% Configurações do pacote backref
-% \renewcommand{\backrefpagesname}{Citado na(s) página(s):~}%% Comando usado sem a opção hyperpageref do pacote backref
-% \renewcommand{\backref}{}%% Texto padrão antes do número das páginas
-% \renewcommand*{\backrefalt}[4]{%% Definição dos textos da citação
-%   \ifcase #1%%
-%     Nenhuma citação no texto.%%
-%   \or%%
-%     Citado na página #2.%%
-%   \else%%
-%     Citado #1 vezes nas páginas #2.%%
-%   \fi
-% }
 
 %% Configurações do pacote abntex2cite
 \AtBeginDocument{%% Definições carregadas no início do documento
@@ -205,15 +145,8 @@
   \or\equal{\languagename}{portuguese}
 }{%% Definições em português
   \AtBeginDocument{%% Definições carregadas no início do documento
-    \newcommand{\nomecapa}{Capa}
     \newcommand{\nomefolhaderosto}{Folha de Rosto}
-    \newcommand{\nomefichacatalografica}{Ficha Catalográfica}
-    % \newcommand{\nomeerrata}{Errata}
     \newcommand{\nomefolhadeaprovacao}{Folha de Aprovação}
-    % \newcommand{\nomededicatoria}{Dedicatória}
-    % \newcommand{\nomeagradecimentos}{Agradecimentos}
-    % \newcommand{\nomeepigrafe}{Epígrafe}
-    % \newcommand{\nomeresumo}{Resumo}
     \newcommand{\nomepalavraschave}{Palavras-chave}
     \newcommand{\nomeabstract}{Abstract}
     \newcommand{\nomekeywords}{Keywords}
@@ -222,8 +155,6 @@
     \newcommand{\sourcecodename}{Listagem}
     \newcommand{\listofsourcecodesname}{Listagem de C\'odigos Fonte}
     \renewcommand{\listfigurename}{Lista de Figuras}
-    %\renewcommand\cftfigfont{\bfseries}
-    % \renewcommand{\figurename}{Figura}
     \newcommand{\photographname}{Fotografia}
     \newcommand{\listphotographname}{Lista de Fotografias}
     \newcommand{\geralgraphname}{Ilustrações}
@@ -233,9 +164,7 @@
     \newcommand{\tabframedname}{Quadro}
     \newcommand{\listtabframedname}{Lista de Quadros}
     \renewcommand{\listtablename}{Lista de Tabelas}
-    % \renewcommand{\tablename}{Tabela}
     \newcommand{\nomefonte}{Fonte}
-    % \renewcommand{\nomname}{Nomenclatura}
     \newcommand{\nomelistadeacronimos}{Lista de Abreviaturas e Siglas}
     \newcommand{\nomeabreviaturas}{Abreviaturas}
     \newcommand{\nomesiglas}{Siglas}
@@ -246,18 +175,8 @@
     \newcommand{\nomesobrescritos}{Sobrescritos}
     \newcommand{\nomesubscritos}{Subscritos}
     \newcommand{\nomenotacoes}{Notações}
-    % \renewcommand{\contentsname}{Sumário}
-    % \renewcommand{\chapterautorefname}{Capítulo}
-    % \renewcommand{\sectionautorefname}{Seção}
-    % \renewcommand{\subsectionautorefname}{Subseção}
-    % \renewcommand{\subsubsectionautorefname}{Subseção}
     \renewcommand{\paragraphautorefname}{\subsubsectionautorefname}
-    % \renewcommand{\bibname}{Referências}
-    % \renewcommand{\refname}{\bibname}
-    % \renewcommand{\appendixname}{Apêndice}
-    \newcommand{\nomeapendice}{Apêndice}
     \newcommand{\apendiceautorefname}{Apêndice}
-    \newcommand{\nomeanexo}{Anexo}
     \newcommand{\anexoautorefname}{Anexo}
     \renewcommand{\indexname}{Índice Remissivo}
     \renewcommand{\algorithmicrequire}{\textbf{requer}}
@@ -290,15 +209,8 @@
   }
 }{%% English definitions
   \AtBeginDocument{%% Definições carregadas no início do documento
-    \newcommand{\nomecapa}{Cover}
     \newcommand{\nomefolhaderosto}{Title Page}
-    \newcommand{\nomefichacatalografica}{Index Card}
-    % \newcommand{\nomeerrata}{Erratum}
     \newcommand{\nomefolhadeaprovacao}{Approval Term}
-    % \newcommand{\nomededicatoria}{Dedicatory}
-    % \newcommand{\nomeagradecimentos}{Acknowledgements}
-    % \newcommand{\nomeepigrafe}{Epigraphy}
-    % \newcommand{\nomeresumo}{Abstract}
     \newcommand{\nomepalavraschave}{Keywords}
     \newcommand{\nomeabstract}{Resumo}
     \newcommand{\nomekeywords}{Palavras-chave}
@@ -307,7 +219,6 @@
     \newcommand{\sourcecodename}{Source Code}
     \newcommand{\listofsourcecodesname}{List of Source Code}
     \renewcommand{\listfigurename}{List of Figures}
-    % \renewcommand{\figurename}{Figure}
     \newcommand{\photographname}{Photograph}
     \newcommand{\listphotographname}{List of Photographs}
     \newcommand{\geralgraphname}{Illustrations}
@@ -317,9 +228,7 @@
     \newcommand{\tabframedname}{Frame}
     \renewcommand{\listtablename}{List of Tables}
     \newcommand{\listtabframedname}{List of Boards}
-    % \renewcommand{\tablename}{Table}
     \newcommand{\nomefonte}{Source}
-    % \renewcommand{\nomname}{Nomenclature}
     \newcommand{\nomelistadeacronimos}{List of Abbreviations and Acronyms}
     \newcommand{\nomeabreviaturas}{Abbreviations}
     \newcommand{\nomesiglas}{Pseudo-Acronyms}
@@ -330,17 +239,9 @@
     \newcommand{\nomesobrescritos}{Superscripts}
     \newcommand{\nomesubscritos}{Subscripts}
     \newcommand{\nomenotacoes}{Notations}
-    % \renewcommand{\contentsname}{Summary}
-    % \renewcommand{\chapterautorefname}{Chapter}
-    % \renewcommand{\sectionautorefname}{Section}
-    % \renewcommand{\subsectionautorefname}{Subsection}
-    % \renewcommand{\subsubsectionautorefname}{Subsection}
     \renewcommand{\paragraphautorefname}{\subsubsectionautorefname}
-    % \renewcommand{\bibname}{References}
-    % \renewcommand{\refname}{\bibname}
     \renewcommand{\appendixname}{Appendix}
     \newcommand{\apendiceautorefname}{Appendix}
-     \newcommand{\nomeanexo}{Annex}
     \newcommand{\anexoautorefname}{Annex}
     \renewcommand{\indexname}{Index}
   }
@@ -350,138 +251,49 @@
 \renewcommand{\listadesiglasname}{\nomelistadeacronimos}
 \renewcommand{\listadesimbolosname}{\nomelistadesimbolos}
 
-%% Definições de variáveis
-\newcommand{\TipoDeDocumento}[1]{\providecommand{\imprimirtipodedocumento}{#1}}%% Tipo de documento
-\newcommand{\DocumentType}[1]{\providecommand{\printdocumenttype}{#1}}%% Document type
-\newcommand{\NivelDeFormacao}[1]{\providecommand{\imprimirniveldeformacao}{#1}}%% Nível de formação
-\newcommand{\FormationLevel}[1]{\providecommand{\printformationlevel}{#1}}%% Formation level
-\newcommand{\TituloDoDocumento}[1]{\providecommand{\imprimirtitulododocumento}{#1}}%% Título do documento
-\newcommand{\DocumentTitle}[1]{\providecommand{\printdocumenttitle}{#1}}%% Document title
-\newcommand{\TituloEmMultiplasLinhas}[1]{\providecommand{\imprimirtituloemmultiplaslinhas}{#1}}%% Título em multiplas linhas
-\newcommand{\DescricaoDoDocumento}[1]{\providecommand{\imprimirdescricaododocumento}{#1}}%% Descrição do documento
-\newcommand{\TituloDaFichaCatalografica}[1]{%% Título da ficha catalográfica
-  \providecommand{\imprimirtitulodafichacatalografica}{#1}%%
-}
-\newcommand{\TextoDeAprovacao}[1]{\providecommand{\imprimirtextodeaprovacao}{#1}}%% Texto de aprovação
-\newcommand{\AvisoDeAprovacao}[1]{\providecommand{\imprimiravisodeaprovacao}{#1}}%% Aviso de aprovação
-\newcommand{\NumeroDaTeseOuDissertacao}[1]{\providecommand{\imprimirnumerodateseoudissertacao}{#1}}%% Número da tese ou dissertação
-\newcommand{\NumeroDaPublicacao}[1]{\providecommand{\imprimirnumerodapublicacao}{#1}}%% Número da publicação
-\newcommand{\NumeroDaFichaCatalografica}[1]{%% Número da ficha catalográfica
-  \providecommand{\imprimirnumerodafichacatalografica}{#1}%%
-}
-\newcommand{\CDDOuCDU}[1]{\providecommand{\imprimircddoucdu}{#1}}%% CDD ou CDU
-\newcommand{\TituloPretendido}[1]{\providecommand{\imprimirtitulopretendido}{#1}}%% Título pretendido
-\newcommand{\NomeDoAutor}[1]{\providecommand{\imprimirnomedoautor}{#1}}%% Nome completo do(a) autor(a)
-%\newcommand{\SobrenomeDoAutor}[1]{\providecommand{\imprimirsobrenomedoautor}{#1}}%% Sobrenome do(a) autor(a)
-%\newcommand{\PrenomeDoAutor}[1]{\providecommand{\imprimirprenomedoautor}{#1}}%% Prenome do(a) autor(a)
-\newcommand{\AtribuiOutroAutor}[1]{%% Insere ou remove outro(a) autor(a)
-  \ifthenelse{\equal{\imprimirtipodedocumento}{Trabalho de Conclusão de Curso}}%% Verificação do tipo de documento
-    {\providecommand{\imprimiratribuioutroautor}{#1}}%% Insere ou remove outro(a) autor(a)
-    {\providecommand{\imprimiratribuioutroautor}{false}}%% Remove outro(a) autor(a)
-}
-\newcommand{\NomeDoOutroAutor}[1]{\providecommand{\imprimirnomedooutroautor}{#1}}%% Nome completo do(a) outro(a) autor(a)
-\newcommand{\SobrenomeDoOutroAutor}[1]{\providecommand{\imprimirsobrenomedooutroautor}{#1}}%% Sobrenome do(a) outro(a) autor(a)
-\newcommand{\PrenomeDoOutroAutor}[1]{\providecommand{\imprimirprenomedooutroautor}{#1}}%% Prenome do(a) outro(a) autor(a)
-\newcommand{\AtribuicaoOrientador}[1]{\providecommand{\imprimiratribuicaoorientador}{#1}}%% Atribuição "orientador(a)"
-\newcommand{\TituloDoOrientador}[1]{\providecommand{\imprimirtitulodoorientador}{#1}}%% Título do(a) orientador(a)
-\newcommand{\NomeDoOrientador}[1]{\providecommand{\imprimirnomedoorientador}{#1}}%% Nome completo do(a) orientador(a)
-\newcommand{\SobrenomeDoOrienador}[1]{\providecommand{\imprimirsobrenomedoorientador}{#1}}%% Sobrenome do(a) orientador(a)
-\newcommand{\PrenomeDoOrientador}[1]{\providecommand{\imprimirprenomedoorientador}{#1}}%% Prenome do(a) orientador(a)
-\newcommand{\AtribuiCoorientador}[1]{\providecommand{\imprimiratribuicoorientador}{#1}}%% Insere ou remove o(a) coorientador(a)
-\newcommand{\AtribuicaoCoorientador}[1]{\providecommand{\imprimiratribuicaocoorientador}{#1}}%% Atribuição "coorientador(a)"
-\newcommand{\TituloDoCoorientador}[1]{\providecommand{\imprimirtitulodocoorientador}{#1}}%% Título do(a) coorientador(a)
-\newcommand{\NomeDoCoorientador}[1]{\providecommand{\imprimirnomedocoorientador}{#1}}%% Nome completo do(a) coorientador(a)
-\newcommand{\SobrenomeDoCoorienador}[1]{\providecommand{\imprimirsobrenomedocoorientador}{#1}}%% Sobrenome do(a) coorientador(a)
-\newcommand{\PrenomeDoCoorientador}[1]{\providecommand{\imprimirprenomedocoorientador}{#1}}%% Prenome do(a) coorientador(a)
-\newcommand{\Institution}[1]{\providecommand{\printinstitution}{#1}}%% Institution name
-\newcommand{\Cidade}[1]{\providecommand{\imprimircidade}{#1}}%% Nome da cidade (câmpus)
-\newcommand{\Diretoria}[1]{\providecommand{\imprimirdiretoria}{Diretoria de #1}}%% Diretoria
-\newcommand{\Departamento}[1]{\providecommand{\imprimirdepartamento}{#1}}%% Nome do departamento
-\newcommand{\Curso}[1]{\providecommand{\imprimircurso}{#1}}%% Nome do curso
-\newcommand{\Course}[1]{\providecommand{\printcourse}{#1}}%% Course name
-\newcommand{\AreaDeConcentracao}[1]{\providecommand{\imprimirareadeconcentracao}{#1}}%% Nome da área de concentração
-\newcommand{\TituloDoResponsavelTCC}[1]{\providecommand{\imprimirtitulodoresponsaveltcc}{#1}}%% Título do(a) responsável pelos TCC
-\newcommand{\NomeDoResponsavelTCC}[1]{%% Nome completo do(a) responsável pelos TCC
-  \providecommand{\imprimirnomedoresponsaveltcc}{#1}%%
-}
-\newcommand{\AtribuicaoCoordenador}[1]{\providecommand{\imprimiratribuicaocoordenador}{#1}}%% Atribuição "coordenador(a)" do curso
-\newcommand{\TituloDoCoordenador}[1]{\providecommand{\imprimirtitulodocoordenador}{#1}}%% Título do(a) coordenador(a) do curso
-\newcommand{\NomeDoCoordenador}[1]{\providecommand{\imprimirnomedocoordenador}{#1}}%% Nome completo do(a) coordenador(a) do curso
-\newcommand{\SiglaDoPPG}[1]{\providecommand{\imprimirsigladoppg}{#1}}%% Logo do programa de pós-graduação
-\newcommand{\MembroAIgualOrientador}[1]{\providecommand{\imprimirmembroaigualorientador}{#1}}%% Membro A igual ao(à) orientador(a)
-\newcommand{\MembroA}[1]{\providecommand{\imprimirmembroa}{#1}}%% Nome completo do membro A
-\newcommand{\TituloDoMembroA}[1]{\providecommand{\imprimirtitulodomembroa}{#1}}%% Título do membro A
-\newcommand{\InstituicaoDoMembroA}[1]{\providecommand{\imprimirinstituicaodomembroa}{#1}}%% Nome da instituição do membro A
-\newcommand{\MembroB}[1]{\providecommand{\imprimirmembrob}{#1}}%% Nome completo do membro B
-\newcommand{\TituloDoMembroB}[1]{\providecommand{\imprimirtitulodomembrob}{#1}}%% Título do membro B
-\newcommand{\InstituicaoDoMembroB}[1]{\providecommand{\imprimirinstituicaodomembrob}{#1}}%% Nome da instituição do membro B
-\newcommand{\MembroC}[1]{\providecommand{\imprimirmembroc}{#1}}%% Nome completo do membro C
-\newcommand{\TituloDoMembroC}[1]{\providecommand{\imprimirtitulodomembroc}{#1}}%% Título do membro C
-\newcommand{\InstituicaoDoMembroC}[1]{\providecommand{\imprimirinstituicaodomembroc}{#1}}%% Nome da instituição do membro C
-\newcommand{\MembroD}[1]{\providecommand{\imprimirmembrod}{#1}}%% Nome completo do membro D
-\newcommand{\TituloDoMembroD}[1]{\providecommand{\imprimirtitulodomembrod}{#1}}%% Título do membro D
-\newcommand{\InstituicaoDoMembroD}[1]{\providecommand{\imprimirinstituicaodomembrod}{#1}}%% Nome da instituição do membro D
-\newcommand{\MembroE}[1]{\providecommand{\imprimirmembroe}{#1}}%% Nome completo do membro E
-\newcommand{\TituloDoMembroE}[1]{\providecommand{\imprimirtitulodomembroe}{#1}}%% Título do membro E
-\newcommand{\InstituicaoDoMembroE}[1]{\providecommand{\imprimirinstituicaodomembroe}{#1}}%% Nome da instituição do membro E
-\newcommand{\AtribuiMembroF}[1]{\providecommand{\imprimiratribuimembrof}{#1}}%% Insere ou remove o membro F
-\newcommand{\MembroF}[1]{\providecommand{\imprimirmembrof}{#1}}%% Nome completo do membro F
-\newcommand{\TituloDoMembroF}[1]{\providecommand{\imprimirtitulodomembrof}{#1}}%% Título do membro F
-\newcommand{\InstituicaoDoMembroF}[1]{\providecommand{\imprimirinstituicaodomembrof}{#1}}%% Nome da instituição do membro F
-\newcommand{\AtribuiMembroG}[1]{\providecommand{\imprimiratribuimembrog}{#1}}%% Insere ou remove o membro G
-\newcommand{\MembroG}[1]{\providecommand{\imprimirmembrog}{#1}}%% Nome completo do membro G
-\newcommand{\TituloDoMembroG}[1]{\providecommand{\imprimirtitulodomembrog}{#1}}%% Título do membro G
-\newcommand{\InstituicaoDoMembroG}[1]{\providecommand{\imprimirinstituicaodomembrog}{#1}}%% Nome da instituição do membro G
-\newcommand{\Dia}[1]{\providecommand{\imprimirdia}{#1}}%% Dia com número de dígitos exatos
-\newcommand{\MesPorExtenso}[1]{\providecommand{\imprimirmesporextenso}{#1}}%% Mês por extenso
-\newcommand{\Ano}[1]{\providecommand{\imprimirano}{#1}}%% Ano com quatro dígitos
-\newcommand{\NumeroDePalavrasChave}[1]{\providecommand{\imprimirnumerodepalavraschave}{#1}}%% Número de palavras-chave (máximo 5)
-\newcommand{\PalavraChaveA}[1]{\providecommand{\imprimirpalavrachavea}{\lowercase{#1}}}%% Palavra-chave A
-\newcommand{\PalavraChaveB}[1]{\providecommand{\imprimirpalavrachaveb}{\lowercase{{#1}}}}%% Palavra-chave B
-\newcommand{\PalavraChaveC}[1]{\providecommand{\imprimirpalavrachavec}{\lowercase{#1}}}%% Palavra-chave C
-\newcommand{\PalavraChaveD}[1]{\providecommand{\imprimirpalavrachaved}{\lowercase{#1}}}%% Palavra-chave D
-\newcommand{\PalavraChaveE}[1]{\providecommand{\imprimirpalavrachavee}{\lowercase{#1}}}%% Palavra-chave E
-\newcommand{\NumeroDeKeywords}[1]{\providecommand{\imprimirnumerodekeywords}{#1}}%% Número de keywords (máximo 5)
-\newcommand{\KeywordA}[1]{\providecommand{\imprimirkeyworda}{\lowercase{#1}}}%% Keyword A
-\newcommand{\KeywordB}[1]{\providecommand{\imprimirkeywordb}{\lowercase{#1}}}%% Keyword B
-\newcommand{\KeywordC}[1]{\providecommand{\imprimirkeywordc}{\lowercase{#1}}}%% Keyword C
-\newcommand{\KeywordD}[1]{\providecommand{\imprimirkeywordd}{\lowercase{#1}}}%% Keyword D
-\newcommand{\KeywordE}[1]{\providecommand{\imprimirkeyworde}{\lowercase{#1}}}%% Keyword E
-\newcommand{\imprimirppgoudepartamento}{%% Programa de pós-graduação ou departamento
-  \ifthenelse{\equal{\imprimirtipodedocumento}{Tese}\or\equal{\imprimirtipodedocumento}{Dissertação}}%% Tese ou dissertação
-  {Programa de Pós-Graduação em \imprimircurso}%% Programa de pós-graduação
-  {\imprimirdepartamento}%% Departamento
-}
-\let\Instituicao\instituicao%% Instituição
+%% Dados do trabalho (preenchidos em variaveis.tex)
+%% Os dados ficam em três grupos: tipo do trabalho, dados com um só valor e listas.
 
-%% Informações nas propriedades do documento do arquivo pdf
-\AtBeginDocument{%% Definições carregadas no início do documento
-  \ifthenelse{\imprimirnumerodepalavraschave > 0}%% Palavra-chave A
-    {\newcommand{\pdfkeyworda}{\imprimirpalavrachavea}}%%
-    {\newcommand{\pdfkeyworda}{}}%%
-  \ifthenelse{\imprimirnumerodepalavraschave > 1}%% Palavra-chave B
-    {\newcommand{\pdfkeywordb}{. \imprimirpalavrachaveb}}%%
-    {\newcommand{\pdfkeywordb}{}}%%
-  \ifthenelse{\imprimirnumerodepalavraschave > 2}%% Palavra-chave C
-    {\newcommand{\pdfkeywordc}{. \imprimirpalavrachavec}}%%
-    {\newcommand{\pdfkeywordc}{}}%%
-  \ifthenelse{\imprimirnumerodepalavraschave > 3}%% Palavra-chave D
-    {\newcommand{\pdfkeywordd}{. \imprimirpalavrachaved}}%%
-    {\newcommand{\pdfkeywordd}{}}%%
-  \ifthenelse{\imprimirnumerodepalavraschave > 4}%% Palavra-chave E
-    {\newcommand{\pdfkeyworde}{. \imprimirpalavrachavee}}%%
-    {\newcommand{\pdfkeyworde}{}}%%
-  \ifthenelse{\imprimirnumerodepalavraschave > 0}%% Ponto final
-    {\newcommand{\pdfkeywordfinalpoint}{.}}%%
-    {\newcommand{\pdfkeywordfinalpoint}{}}%%
-  % Luiz: pdfa: comentado para remover os warnnings do pdfa - ficava duplicado
-  %\hypersetup{%% Propriedades do documento do arquivo pdf
-  %  pdftitle={\@title},%% Título
-  %  pdfauthor={\@author},%% Autor
-  %  pdfsubject={\imprimirtipodedocumento} de {\imprimirniveldeformacao},%% Descrição
-  %  pdfkeywords={{\pdfkeyworda}{\pdfkeywordb}{\pdfkeywordc}{\pdfkeywordd}{\pdfkeyworde}{\pdfkeywordfinalpoint}},%% Palavras-chave
-  %}
+%% Tipo do trabalho
+\newcommand{\TipoDeDocumento}[1]{\providecommand{\imprimirtipodedocumento}{#1}}%% Tipo de documento
+\newcommand{\NivelDeFormacao}[1]{\providecommand{\imprimirniveldeformacao}{#1}}%% Nível de formação
+
+%% Dados com um só valor: \utfpr@dado{x} cria \x{valor}, que guarda o valor em \@x.
+%% Usar um dado que não foi preenchido gera um erro com o nome dele.
+\newcommand{\utfpr@dado}[1]{%
+  \@namedef{#1}##1{\expandafter\gdef\csname @#1\endcsname{##1}}%
+  \@namedef{@#1}{\@latex@error{No \@backslashchar#1 given}\@ehc}%
 }
+\utfpr@dado{titleen}%% Título em inglês
+\utfpr@dado{authorbib}%% Autor na referência da errata
+\utfpr@dado{university}%% Instituição
+\utfpr@dado{address}%% Cidade
+\utfpr@dado{program}%% Curso ou programa
+\utfpr@dado{degree}%% Título obtido
+\utfpr@dado{degreearea}%% Área do título
+\utfpr@dado{goal}%% Tipo do trabalho na natureza
+\utfpr@dado{goalfulltext}%% Texto completo da natureza
+\utfpr@dado{depositshortdate}%% Ano do depósito
+\utfpr@dado{approvaldate}%% Data de aprovação
+\utfpr@dado{licenca}%% Licença Creative Commons
+%% Opcionais: sem valor padrão, só aparecem se forem preenchidos
+\def\advisor#1{\gdef\@advisor{#1}}%% Orientador
+\def\coadvisor#1{\gdef\@coadvisor{#1}}%% Coorientador
+
+%% Listas: cada comando acrescenta um item e o separador é colocado automaticamente
+\newcommand{\utfpr@additem}[3]{%% #1: lista; #2: separador; #3: item
+  \ifx#1\@empty
+    \g@addto@macro#1{#3}%
+  \else
+    \g@addto@macro#1{#2#3}%
+  \fi
+}
+\newcommand*{\printauthors}{}
+\newcommand*{\utfpr@palavraschave}{}
+\newcommand*{\utfpr@keywords}{}
+\newcommand{\addauthor}[1]{\utfpr@additem\printauthors{\\}{#1}}%% Autor
+\newcommand{\addpalavrachave}[1]{\utfpr@additem\utfpr@palavraschave{; }{#1}}%% Palavra-chave
+\newcommand{\addkeyword}[1]{\utfpr@additem\utfpr@keywords{; }{#1}}%% Keyword
 
 %% Configuração de fontes
 \RequirePackage{times}%% Seleção da fonte Adobe Times Roman (ou equivalente) como fonte padrão
@@ -493,24 +305,20 @@
 
 \ifthenelse{\equal{\familydefault}{\sfdefault}}{%% Fonte arial com fator de escala de 1.0 (fonte principal arial)
   \RequirePackage{helvet}%% Seleção da fonte Arial (ou equivalente) como fonte padrão
-  % \RequirePackage{sfmath}%% Fonte Helvetica no modo matemático
 }{%% Fonte arial com fator de escala de 0.9 (fonte principal times)
   \RequirePackage[scaled=0.9]{helvet}%% Seleção da fonte Arial (ou equivalente) como fonte padrão
 }
 \normalsize%% Tamanho padrão de fonte
-%%luiz - removi isso, se não partes do texto ficavam com fontes distintas (removi em outras partes também).
-%\renewcommand{\ABNTEXpartfont}{\fontfamily{\@tipodefonte}\bfseries}%% Estilo da fonte da parte
+%% Sem \fontfamily nos títulos, para não misturar fontes no texto
 \renewcommand{\ABNTEXpartfont}{\bfseries}%% Estilo da fonte da parte
-\renewcommand{\ABNTEXpartfont}{\bfseries}%% Estilo da fonte da parte
-%%
 \renewcommand{\ABNTEXpartfontsize}{\normalsize}%% Tamanho da fonte da parte
 \renewcommand{\ABNTEXchapterfont}{\ABNTEXpartfont}%% Estilo da fonte do capítulo
 \renewcommand{\ABNTEXchapterfontsize}{\ABNTEXpartfontsize}%% Tamanho da fonte do capítulo
-% Luiz: alterado para a seção ser negrito
+%% Seção secundária em negrito
 \renewcommand{\ABNTEXsectionfont}{\normalfont\bfseries}%% Estilo da fonte da seção
 \renewcommand{\ABNTEXsectionfontsize}{\normalsize}%% Tamanho da fonte da seção
 \renewcommand{\ABNTEXsubsectionfont}{\ABNTEXsectionfont}%% Estilo da fonte da subseção
-% Luiz: alterado para a subseção não ser negrito
+%% Seção terciária sem negrito
 \renewcommand{\ABNTEXsubsectionfontsize}{\ABNTEXsectionfontsize\normalfont}%% Tamanho da fonte da subseção
 \renewcommand{\ABNTEXsubsubsectionfont}{\ABNTEXsubsectionfont}%% Estilo da fonte da subsubseção
 \renewcommand{\ABNTEXsubsubsectionfontsize}{\ABNTEXsubsectionfontsize}%% Tamanho da fonte da subsubseção
@@ -529,7 +337,7 @@
   \renewcommand{\pretextual}{\setboolean{@twoside}{false}\newpretextual}%% Redefinição dos elementos pré-textuais
 \fi
 
-%% tamanho fonte do número de páginas
+%% Fonte reduzida: número de página, notas, legendas, fontes e tabelas
 \renewcommand{\footnotesize}{\small}
 
 %% Formatação e espaçamentos nas páginas
@@ -537,57 +345,20 @@
   top      = 30mm,%
   left     = 30mm,%
   right    = 20mm,%
-  bottom   = 12.5mm,%
+  bottom   = 20mm,%
   head     = 10mm,%
   headsep  = 10mm,%
   footskip = 5mm,%
 }%
 \savegeometry{standard}
-\AtBeginDocument{%
-  \ifthenelse{\equal{\imprimirtipodedocumento}{Tese}\or\equal{\imprimirtipodedocumento}{Dissertação}}{%
-    \newgeometry{%
-      top         = 30mm,%
-      left        = 30mm,%
-      right       = 20mm,%
-      bottom      = 12.5mm,%
-      head        = 20mm,%
-      headsep     = 0mm,%
-      footskip    = 5mm,%
-      includehead = true,%
-    }%
-  }{%
-    \newgeometry{%
-      top         = 30mm,%
-      left        = 30mm,%
-      right       = 20mm,%
-      bottom      = 12.5mm,%
-      head        = 25mm,%
-      headsep     = 0mm,%
-      footskip    = 5mm,%
-      includehead = true,%
-    }%
-  }%
-  \savegeometry{approvalterm}%
-  \loadgeometry{standard}%
-}
+\AtBeginDocument{\loadgeometry{standard}}
 \frenchspacing%% Remoção de espaço adicional após ponto final
 \raggedbottom%% Remoção de espaços adicionais no texto
 \sloppy%% Força todas as linhas ficarem dentro das margens
 \newlength{\linha}%% Escala linha
 \setlength{\linha}{\baselineskip}%% Espessura da escala linha
 \setlength{\parskip}{0pt}%% Espaçamento entre parágrafos
-\setlength{\parindent}{12.5mm}%% Recuo dos parágrafos
-% \setlength{\hoffset}{-1in}%% Deslocamento horizontal
-% \setlength{\voffset}{-1in}%% Deslocamento vertical
-% \setlength{\headheight}{\linha}%% Espessura do cabeçalho
-% \setlength{\headsep}{10mm}%% Espaçamento entre texto e cabeçalho
-% \setlength{\footskip}{5mm}%% Espaçamento entre texto e rodapé
-% \setlength{\topmargin}{30mm-\headsep-\headheight}%% Margem superior
-% \setlength{\oddsidemargin}{30mm}%% Margem lateral da página impar
-% \setlength{\evensidemargin}{20mm}%% Margem lateral da página par
-% \setlength{\marginparsep}{0pt}%% Espaçamento horizontal entre a margem e a nota de margem
-% \setlength{\marginparpush}{0pt}%% Espaçamento vertical mínimo entre duas notas de margem
-% \setlength{\marginparwidth}{0pt}%% Largura da nota de margem
+\setlength{\parindent}{15mm}%% Recuo dos parágrafos
 \setlength{\abovecaptionskip}{1pt}%% Espaçamento acima da legenda
 \setlength{\belowcaptionskip}{1pt}%% Espaçamento abaixo da legenda
 \if@fleqn\setlength{\mathindent}{\parindent}\fi%% Recuo dos parágrafos de equações alinhadas à esquerda (em ambiente matemático)
@@ -601,92 +372,8 @@
 \makepagestyle{abntchapfirst}%% Cabeçalho do início do capítulo
 \makeoddhead{abntchapfirst}{}{}{\ABNTEXfontereduzida\thepage}%% Formatação do cabeçalho do início do capítulo (ímpar)
 
-%% luiz
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Title pages.
-%
-\RequirePackage{pdfpages}
-\RequirePackage{lastpage}
-\RequirePackage{chngpage}
-
-\def\authorbib#1{\gdef\@authorbib{#1}}%
-\def\@authorbib{\@latex@error{No \noexpand\authorbib given}\@ehc}%
-
-\def\titleen#1{\gdef\@titleen{#1}}%
-\def\@titleen{\@latex@error{No \noexpand\titleen given}\@ehc}%
-
-\def\titleFA#1{\gdef\@titleFA{#1}}%
-\def\@titleFA{\@latex@error{No \noexpand\titleFA given}\@ehc}%
-
-\def\titleNote#1{\gdef\@titleNote{#1}}%
-\def\@titleNote{\@latex@error{No \noexpand\titleNote given}\@ehc}%
-
-\def\titleApNote#1{\gdef\@titleApNote{#1}}%
-\def\@titleApNote{\@latex@error{No \noexpand\titleApNote given}\@ehc}%
-
-\def\advisor#1{\gdef\@advisor{#1}}%
-\def\@advisor{\@latex@error{No \noexpand\advisor given}\@ehc}%
-
-\def\coadvisor#1{\gdef\@coadvisor{#1}}%
-
-\def\address#1{\gdef\@address{#1}}%
-\def\@address{\@latex@error{No \noexpand\address given}\@ehc}%
-
-\def\addressen#1{\gdef\@addressen{#1}}%
-\def\@addressen{\@latex@error{No \noexpand\addressen given}\@ehc}%
-
-\def\university#1{\gdef\@university{#1}}%
-\def\@university{\@latex@error{No \noexpand\university given}\@ehc}%
-
-\def\universityen#1{\gdef\@universityen{#1}}%
-\def\@universityen{\@latex@error{No \noexpand\universityen given}\@ehc}%
-
-\def\universitycampus#1{\gdef\@universitycampus{#1}}%
-\def\@universitycampus{\@latex@error{No \noexpand\universitycampus given}\@ehc}%
-
-\def\universityunit#1{\gdef\@universityunit{#1}}%
-\def\@universityunit{\@latex@error{No \noexpand\universityunit given}\@ehc}%
-
-\def\program#1{\gdef\@program{#1}}%
-\def\@program{\@latex@error{No \noexpand\program given}\@ehc}%
-
-\def\programen#1{\gdef\@programen{#1}}%
-\def\@programen{\@latex@error{No \noexpand\programen given}\@ehc}%
-
-\def\course#1{\gdef\@course{#1}}%
-\def\@course{\@latex@error{No \noexpand\course given}\@ehc}%
-
-\def\depositshortdate#1{\gdef\@depositshortdate{#1}}%
-\def\@depositshortdate{\@latex@error{No \noexpand\depositshortdate given}\@ehc}%
-
-\def\approvaldate#1{\gdef\@approvaldate{#1}}%
-\def\@approvaldate{\@latex@error{No \noexpand\approvaldate given}\@ehc}%
-
-
-%CC
-\def\licenca#1{\gdef\@licenca{#1}}%
-\def\@licenca{\@latex@error{No \noexpand\licenca given}\@ehc}%
-
-\def\goal#1{\gdef\@goal{#1}}%
-\def\@goal{\@latex@error{No \noexpand\goal given}\@ehc}%
-
-\def\degree#1{\gdef\@degree{#1}}%
-\def\@degree{\@latex@error{No \noexpand\degree given}\@ehc}%
-
-\def\degreetype#1{\gdef\@degreetype{#1}}%
-\def\@degreetype{\@latex@error{No \noexpand\degreetype given}\@ehc}%
-
-\def\documenttype#1{\gdef\@documenttype{#1}}%
-\def\@documenttype{\@latex@error{No \noexpand\documenttype given}\@ehc}%
-
-\def\documenttypeen#1{\gdef\@documenttypeen{#1}}%
-\def\@documenttypeen{\@latex@error{No \noexpand\documenttypeen given}\@ehc}%
-
-\def\degreearea#1{\gdef\@degreearea{#1}}%
-\def\@degreearea{\@latex@error{No \noexpand\degreearea given}\@ehc}%
-
-\newcommand{\advisorlabel}{Orientador(a)}
-\newcommand{\coadvisorlabel}{Coorientador(a)}
+%% Capa, folha de rosto e folha de aprovação
+\RequirePackage{pdfpages}%% Inclusão de páginas em PDF
 
 % Capa, conforme modelo em https://nuvem.utfpr.edu.br/index.php/s/QMqXIH2iVMlXSKi
 %
@@ -697,66 +384,37 @@
 		{
 			\singlespacing
 			\large\textbf{\allcaps{\@university}}\\
-			% \large\allcaps{\@universitycampus}\\
-			% \large\allcaps{\@universityunit}\\
-			% \large\allcaps{\@program}\par	
 		}
-		%\vspace{56pt}
-		\vspace{45mm}
+		
+		\vspace{4cm plus 2cm minus 2cm} 
+		
 		{
-			%\singlespacing
-			\large\textbf{\allcaps{\@author}}\\
+            \singlespacing
+			\large\textbf{\allcaps{\printauthors}}\\
 		}
-		%\vfill
-		\vspace{60mm}
+		
+		\vspace{3cm plus 1cm minus 1.5cm} 
+		
 		{
 			\singlespacing
 			\large\textbf{\allcaps{\@title}} \par 
 		}
-		\vfill
+		
+		\vfill 
+		
 		\large\textbf{\allcaps{\@address}}\par
 		\large\textbf{\allcaps{\@depositshortdate}}\par
-	\end{adjustwidth}
     
+	\end{adjustwidth}
+	
 	\clearpage{\pagestyle{empty}\cleardoublepage}
 }
-%% luiz
 
-%% luiz folha rosto e com licença
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% FOLHA DE ROSTO 
-
-% \newcommand{\esporient}[2]
-% {
-% 	\leftskip 0em
-% 	\@tempdima 5.0em
-% 	\advance\leftskip \@tempdima \null\nobreak\hskip -\leftskip
-% 	{#1#2\hfil}
-% }
-
-\newcommand{\esporient}[2]{%
-    \parbox[t]{\textwidth}{%
-        \makebox[5.0em][l]{#1}% Alinha o rótulo (ex.: "Orientador(a):")
-        #2% Nome do orientador
-    }%
-    \par\vspace{1em}% Espaçamento vertical entre orientador e coorientador
-}
-\newcommand{\@goalfulltext}{
-	\@latex@error{No \noexpand\goalfulltext given}\@ehc
-}
-
-\renewcommand{\@goalfulltext}{
-    \begin{Spacing}{0.8} % Inicia o ambiente de espaçamento simples
-        \@goal{} como requisito para obtenção do título de \@degree{}
-        em \@degreearea{}\@program{} da \@university{}.
-    \end{Spacing} % Finaliza o ambiente de espaçamento simples
-}
-
-% Creative Commons
+%% Licença Creative Commons (folha de rosto)
 \RequirePackage[scale=2]{ccicons}
 
 % Criar tabela CC na folha de rosto
-% #1: figura (comando que insere a figura da licença)
+% #1: nome do arquivo da figura, sem extensão
 % #2: Texto da licença
 % #3: tamanho da figura
 % #4: link da licença CC
@@ -767,14 +425,6 @@
         \centering \vspace{-0.7cm} \href{#4}{~\textcolor{blue}{\small\underline{4.0 Internacional}}} &
     \end{tabular}
 }
-% luiz: old
-% \newcommand{\licencaCCTabela}[4]{
-%     \begin{tabular}[t]{@{}p{#3}@{}p{13.2cm}@{}}
-%         \setstretch{.8}
-%         \centering #1 & \multirow{2}{*}{\setstretch{.9} \small \begin{tabular}{p{13.2cm}}\vspace{-.7cm}#2\end{tabular}} \\
-%         \centering \href{#4}{~\textcolor{blue}{\small\underline{\textit{4.0 International}}}} &
-%     \end{tabular}
-% }
 
 
 \newboolean{default}
@@ -789,15 +439,31 @@
 
 \newcommand{\printlicense}[1]{
   \begin{switch}{#1}  
-    \case{ccby}{\licencaCCTabela{by}{Esta licença permite compartilhamento, remixe, adaptação e criação a partir do trabalho, mesmo para fins comerciais, desde que sejam atribuídos créditos ao(s) autor(es). Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by/4.0/deed.pt_BR}}  
-    \case{ccbysa}{\licencaCCTabela{by-sa}{Esta licença permite remixe, adaptação e criação a partir do trabalho, mesmo para fins comerciais, desde que sejam atribuídos créditos ao(s) autor(es) e que licenciem as novas criações sob termos idênticos. Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-sa/4.0/deed.pt_BR}}
-    \case{ccbynd}{\licencaCCTabela{by-nd}{Esta licença permite compartilhamento do trabalho, mesmo para fins comerciais, sem a possibilidade de alterá-lo, desde que sejam atribuídos créditos ao(s) autor(es). Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nd/4.0/deed.pt_BR}} 
-    \case{ccbync}{\licencaCCTabela{by-nc}{Esta licença permite remixe, adaptação e criação a partir do trabalho, para fins não comerciais, desde que sejam atribuídos créditos ao(s) autor(es). Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nc/4.0/deed.pt_BR}} 
-    \case{ccbyncsa}{\licencaCCTabela{by-nc-sa}{Esta licença permite remixe, adaptação e criação a partir do trabalho, para fins não comerciais, desde que sejam atribuídos créditos ao(s) autor(es) e que licenciem as novas criações sob termos idênticos. Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt_BR}} 
-    \case{ccbyncnd}{\licencaCCTabela{by-nc-nd}{Esta licença permite download e compartilhamento do trabalho desde que sejam atribuídos créditos ao(s) autor(es), sem a possibilidade de alterá-lo ou utilizá-lo para fins comerciais. Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt_BR}} 
+    \case{ccby}{
+        \vspace{1cm}
+        \licencaCCTabela{by}{Esta licença permite compartilhamento, remixe, adaptação e criação a partir do trabalho, mesmo para fins comerciais, desde que sejam atribuídos créditos ao(s) autor(es). Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by/4.0/deed.pt_BR}}  
+    \case{ccbysa}{
+        \vspace{1cm}
+        \licencaCCTabela{by-sa}{    
+        Esta licença permite remixe, adaptação e criação a partir do trabalho, mesmo para fins comerciais, desde que sejam atribuídos créditos ao(s) autor(es) e que licenciem as novas criações sob termos idênticos. Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-sa/4.0/deed.pt_BR}}
+    \case{ccbynd}{
+        \vspace{1cm}
+        \licencaCCTabela{by-nd}{
+        Esta licença permite compartilhamento do trabalho, mesmo para fins comerciais, sem a possibilidade de alterá-lo, desde que sejam atribuídos créditos ao(s) autor(es). Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nd/4.0/deed.pt_BR}} 
+    \case{ccbync}{
+        \vspace{1cm}
+        \licencaCCTabela{by-nc}{
+        Esta licença permite remixe, adaptação e criação a partir do trabalho, para fins não comerciais, desde que sejam atribuídos créditos ao(s) autor(es). Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nc/4.0/deed.pt_BR}} 
+    \case{ccbyncsa}{
+        \vspace{1cm}
+        \licencaCCTabela{by-nc-sa}{
+        Esta licença permite remixe, adaptação e criação a partir do trabalho, para fins não comerciais, desde que sejam atribuídos créditos ao(s) autor(es) e que licenciem as novas criações sob termos idênticos. Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt_BR}} 
+    \case{ccbyncnd}{
+        \vspace{1cm}
+        \licencaCCTabela{by-nc-nd}{
+        Esta licença permite download e compartilhamento do trabalho desde que sejam atribuídos créditos ao(s) autor(es), sem a possibilidade de alterá-lo ou utilizá-lo para fins comerciais. Conteúdos elaborados por terceiros, citados e referenciados nesta obra não são cobertos pela licença.}{3.2cm}{https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt_BR}} 
     \default{
     % deixar sem licença, pois alguns trabalhos já foram enviados sem licença para a biblioteca.
-    %\licencaCCTabela{\ccby}{Licença Creative Commons 4.0: CC BY - Esta licença permite que outros distribuam, remixem, adaptem e criem a partir do trabalho, mesmo para fins comerciais, desde que atribuam o devido crédito pela criação original.}{1.5cm}
     }  
   \end{switch}
 }
@@ -811,38 +477,39 @@
 	\begin{adjustwidth}{-.5cm}{}
 		\begin{center}
 				\singlespacing
-				\large\textbf{\allcaps{\@author}}\\
+				\large\textbf{\allcaps{\printauthors}}\\
 		\end{center}
-		%\vfill 
-            \vspace{150pt}
+		
+		% Espaço elástico 1: Idealmente ~4cm, mas encolhe bem se a lista de autores crescer
+		\vspace{3.5cm plus 2cm minus 2cm}
+		
 		\begin{center}
 			\large\textbf{\allcaps{\@title}}\par
 		\end{center}
-		\vspace{0.5cm}
-            \begin{center}
-			\scriptsize\textbf{\allcaps{\textcolor{red}{\@titleNote}}}\par
-		\end{center}          
+		
+		\vspace{0.3cm} % Espaço fixo pequeno para o título em inglês
 		\begin{center}
 			\large\textbf{\@titleen}\par
 		\end{center}
 
-		\vspace{30pt}
+
+		\vspace{2cm plus 1cm minus 1cm}
+		
 		\hfill\begin{minipage}{.5\textwidth}
 				\singlespacing
 				\hyphenpenalty=10000
 				\@goalfulltext\par
-				%\vspace{-.0cm}
-				\esporient{\numberline{\advisorlabel:}}{\hspace{16pt}\@advisor}\par
-				\@ifundefined{@coadvisor}{}{
-					\vspace{-8pt}
-					\esporient{\numberline{\coadvisorlabel:}}{\hspace{28pt}\@coadvisor}\par
-				}
+			    \@ifundefined{@advisor}{}{Orientador: \@advisor \par}
+				\@ifundefined{@coadvisor}{}{Coorientador: \@coadvisor\par}
 		\end{minipage}
+		
+		% Leva a cidade e o ano para o fim da página
 		\vfill
+		
 		\begin{center}
 			\textbf{\allcaps{\@address}}\par
 			\textbf{\@depositshortdate}\par
-			\vspace{1cm}
+			 
 			\printlicense{\@licenca}
 		\end{center}
 	\end{adjustwidth}
@@ -853,7 +520,6 @@
     \g@addto@macro\printevalboard{
         \vspace{.4cm}
         \begin{singlespacing}
-            %\par\noindent\rule{.8\textwidth}{0.4pt}\\
             \par\noindent\rule{\textwidth}{0.4pt}\\ 
             \vspace{-0.4em}
             #1\\
@@ -862,8 +528,6 @@
         \end{singlespacing}
     }
 }
-%%
-
 
 %% Errata
 \let\errataoriginal\errata%% Formatação do ambiente errata (original)
@@ -872,11 +536,9 @@
     \vspace*{0.5\linha}%% Espaçamento vertical
     \begin{Spacing}{1.0}%% Espaçamento simples entre linhas
       \begin{flushleft}%% Alinhamento à esquerda
-        \MakeUppercase{\imprimirsobrenomedoautor}, \imprimirprenomedoautor
-        \ifthenelse{\equal{\imprimiratribuioutroautor}{true}}%% Verificação do(a) outro(a) autor(a)
-          {; \MakeUppercase{\imprimirsobrenomedooutroautor}, \imprimirprenomedooutroautor.}{.}
-        {\bfseries\imprimirtitulododocumento\unskip}. \imprimirano. \pageref{LastPage}~f. \imprimirtipodedocumento\
-        (\imprimirniveldeformacao\ em \imprimircurso) -- \imprimirinstituicao. \imprimircidade, \imprimirano.
+        \@authorbib. {\bfseries\@title\unskip}. \@depositshortdate. \pageref{LastPage}~f.
+        \imprimirtipodedocumento\ (\imprimirniveldeformacao\ em \@program) --
+        \@university, \@address, \@depositshortdate.
       \end{flushleft}
 }{%%
     \end{Spacing}
@@ -884,7 +546,6 @@
   \cleardoublepage%% Página de verso
 }
 
-%% luiz
 % Folha de aprovação conforme https://nuvem.utfpr.edu.br/index.php/s/wnyqFDiIY6tXc9h
 %
 \newcommand{\approvalpage}
@@ -894,30 +555,24 @@
 	\begin{adjustwidth}{-.5cm}{}
 		\begin{center}
 			\singlespacing
-			\large\textbf{\allcaps{\@author}}\\
+			\large\textbf{\allcaps{\printauthors}}\\
 		\end{center}
-		%\vspace{30mm}
-		\vspace{15mm}
+		\vspace{10mm plus 5mm minus 5mm}
 		\begin{center}
-			\large\textbf{\allcaps{\@titleFA}}\par
-		\end{center}
-             \vspace{7mm}
-            \begin{center}
-			\scriptsize{\allcaps{\textcolor{red}{\@titleApNote}}}\par
+			\large\textbf{\allcaps{\@title}}\par
 		\end{center}
         
-		%\vspace{60pt}
-		\vspace{8mm}
+        
+		\vspace{4mm plus 4mm minus 2mm}
 		\hfill\begin{minipage}{.5\textwidth}
 				\singlespacing
 				\hyphenpenalty=10000
 				\@goalfulltext\par
 		\end{minipage}
-		%\vspace{15mm}
-		\vspace{15mm}
+		\vspace{5mm plus 10mm minus 2mm}
 		\begin{center}
 		    {Data de aprovação: \@approvaldate}
-		    \vspace{0,6cm}
+		    \vspace{0.6cm}
 		    \printevalboard
 		\end{center}
 		\vfill
@@ -927,7 +582,6 @@
 		\end{center}
 	\end{adjustwidth}
 }
-%% luiz - fim
 
 %% Dedicatória
 \let\dedicatoriaoriginal\dedicatoria%% Formatação do ambiente dedicatoria (original)
@@ -967,7 +621,11 @@
   \setlength{\absrightindent}{0pt}%% Recuo direito do resumo
   \setlength{\absparindent}{0pt}%% Recuo dos parágrafos do resumo
   \setlength{\absparsep}{-10pt}%% Espaçamento entre parágrafos
-  %\setlength{\abstitleskip}{\linha}%% Espaçamento após o título do resumo
+}
+\newcommand{\utfpr@imprimirpalavras}[2]{%% #1: rótulo; #2: lista
+  \vspace{25pt}
+  \par{#1:}
+  \ifx#2\@empty\else#2.\fi
 }
 \newenvironment{resumoutfpr}{%% Formatação do ambiente resumoutfpr
   \begin{resumo}%% Ambiente resumo
@@ -976,14 +634,7 @@
       \end{flushleft}
       \singlespacing
 }{%%
-      \vspace{25pt}
-      \par{\nomepalavraschave:}
-      \ifthenelse{\imprimirnumerodepalavraschave > 0}{\imprimirpalavrachavea}{}%%
-      \ifthenelse{\imprimirnumerodepalavraschave > 1}{; \imprimirpalavrachaveb}{}%%
-      \ifthenelse{\imprimirnumerodepalavraschave > 2}{; \imprimirpalavrachavec}{}%%
-      \ifthenelse{\imprimirnumerodepalavraschave > 3}{; \imprimirpalavrachaved}{}%%
-      \ifthenelse{\imprimirnumerodepalavraschave > 4}{; \imprimirpalavrachavee}{}%%
-      \ifthenelse{\imprimirnumerodepalavraschave > 0}{.}{}%%
+      \utfpr@imprimirpalavras{\nomepalavraschave}{\utfpr@palavraschave}%
     \end{Spacing}
   \end{resumo}
 }
@@ -996,14 +647,7 @@
       \end{flushleft}
       \singlespacing
 }{%%
-      \vspace{25pt}
-      \par{\nomekeywords:}
-      \ifthenelse{\imprimirnumerodekeywords > 0}{\imprimirkeyworda}{}%%
-      \ifthenelse{\imprimirnumerodekeywords > 1}{; \imprimirkeywordb}{}%%
-      \ifthenelse{\imprimirnumerodekeywords > 2}{; \imprimirkeywordc}{}%%
-      \ifthenelse{\imprimirnumerodekeywords > 3}{; \imprimirkeywordd}{}%%
-      \ifthenelse{\imprimirnumerodekeywords > 4}{; \imprimirkeyworde}{}%%
-      \ifthenelse{\imprimirnumerodekeywords > 0}{.}{}%%
+      \utfpr@imprimirpalavras{\nomekeywords}{\utfpr@keywords}%
     \end{Spacing}
   \end{resumo}
 }
@@ -1020,18 +664,37 @@
 \AtBeginEnvironment{algorithmic}{\ABNTEXfontereduzida}%% Formatação do ambiente algorithmic
 \newcommand{\incluirlistadealgoritmos}{%% Definição do comando para inclusão da lista de algoritmos
   \pdfbookmark[0]{\listalgorithmname}{loa}%% Marcador
-  \begin{Spacing}{1.5}%% Espaçamento simples entre linhas
+  \begin{Spacing}{1.5}%% Espaçamento de 1,5 entre linhas
     \listofalgorithms*%% Impressão da lista de algoritmos
   \end{Spacing}
   \cleardoublepage%% Página de verso
 }
 
 %% Listagem de Códigos fonte
-\usepackage{listings}
+\usepackage[procnames]{listings}%% procnames: colore o nome depois de def, module, function...
+%% Código como ilustração: a NBR 14724:2024 (5.1) só permite cores nas ilustrações, e a UTFPR usa tamanho 10 no corpo delas
 \lstset{ 
   numbers=left,
-  numberstyle=\small,
-  basicstyle=\small,
+  numberstyle=\color{codigolinha},
+  numbersep=6pt,
+  basicstyle=\linespread{1}\fontsize{10}{12}\normalfont\renewcommand*{\ttdefault}{lmtt}\ttfamily,%% Latin Modern Mono. Sem o \renewcommand*, o listings troca - e * por sinais que não servem para copiar o código
+  keywordstyle=\bfseries\color{codigopalavra},%% Negrito e itálico mantêm o destaque na impressão sem cor
+  keywordstyle=[2]\color{codigotipo},
+  keywordstyle=[3]\color{codigofuncao},
+  emphstyle=\color{codigofuncao},
+  procnamestyle=\color{codigofuncao},
+  identifierstyle=\utfpr@codigonome,
+  commentstyle=\itshape\color{codigocomentario},
+  stringstyle=\color{codigotexto},
+  columns=fullflexible,
+  upquote=true,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{codigomoldura},
+  framesep=4pt,
+  xleftmargin=31pt,%% Mantém a moldura e os números dentro das margens
+  framexleftmargin=26pt,
+  xrightmargin=5pt,
   keepspaces=true,
   showspaces=false, 
   showstringspaces=false,
@@ -1043,16 +706,94 @@
   literate=
     {á}{{\'a}}1
     {à}{{\`a}}1
+    {â}{{\^a}}1
     {ã}{{\~a}}1
     {é}{{\'e}}1
     {ê}{{\^e}}1
     {í}{{\'i}}1
     {ó}{{\'o}}1
+    {ô}{{\^o}}1
     {õ}{{\~o}}1
     {ú}{{\'u}}1
     {ü}{{\"u}}1
     {ç}{{\c{c}}}1
+    {Á}{{\'A}}1
+    {À}{{\`A}}1
+    {Â}{{\^A}}1
+    {Ã}{{\~A}}1
+    {É}{{\'E}}1
+    {Ê}{{\^E}}1
+    {Í}{{\'I}}1
+    {Ó}{{\'O}}1
+    {Ô}{{\^O}}1
+    {Õ}{{\~O}}1
+    {Ú}{{\'U}}1
+    {Ü}{{\"U}}1
+    {Ç}{{\c{C}}}1
 }
+%% Números (0xFF, 8'd0) também chegam aqui como nomes: o primeiro caractere separa os dois
+\newcommand{\utfpr@codigonome}{%
+  \expandafter\utfpr@codigoinicial\the\lst@token\relax\@nil
+}
+\def\utfpr@codigoinicial#1#2\@nil{%
+  \ifcat\noexpand#1\relax
+    \color{codigonome}%
+  \else\ifnum`#1>47 \ifnum`#1<58
+    \color{codigovalor}%
+  \else
+    \color{codigonome}%
+  \fi\else
+    \color{codigonome}%
+  \fi\fi
+}
+%% Copia o dialeto padrão para [base], pois ele muda com a versão do listings (no Python, sem nome ou [2]).
+%% Sem a cópia, a nova definição de VHDL e Verilog chamaria a si mesma
+\lstloadlanguages{VHDL,Verilog,Python}
+\@for\utfpr@lang:=VHDL,Verilog,Python\do{%
+  \expandafter\lst@FindAlias\expandafter[\expandafter]\expandafter{\utfpr@lang}%
+  \expandafter\let\csname lstlang@\lst@malias$base\expandafter\endcsname
+    \csname lstlang@\lst@malias$\lst@oalias\endcsname
+}
+%% Separa tipos [2] e funções conhecidas [3] das palavras-chave e trata os dígitos como parte dos nomes
+\lstdefinelanguage[utfpr]{C}[ANSI]{C}{
+  alsoletter={0123456789},
+  deletekeywords={char,double,float,int,long,short,signed,unsigned,void},
+  morekeywords=[2]{bool,char,double,float,int,long,short,signed,size_t,unsigned,void,
+    int8_t,int16_t,int32_t,int64_t,uint8_t,uint16_t,uint32_t,uint64_t},
+  morekeywords=[3]{calloc,fclose,fopen,fprintf,free,main,malloc,printf,scanf,sqrt,strlen}
+}
+\lstdefinelanguage[utfpr]{C++}[ISO]{C++}{
+  alsoletter={0123456789},
+  deletekeywords={bool,char,double,float,int,long,short,signed,unsigned,void},
+  morekeywords=[2]{bool,char,double,float,int,long,short,signed,size_t,string,unsigned,vector,void,
+    int8_t,int16_t,int32_t,int64_t,uint8_t,uint16_t,uint32_t,uint64_t},
+  morekeywords=[3]{main,printf,sqrt}
+}
+\lstdefinelanguage[utfpr]{VHDL}[base]{VHDL}{
+  alsoletter={0123456789},
+  procnamekeys={function,procedure,entity},
+  morekeywords=[2]{bit,bit_vector,boolean,character,integer,natural,positive,real,signed,
+    std_logic,std_logic_vector,std_ulogic,string,time,unsigned},
+  morekeywords=[3]{falling_edge,resize,rising_edge,to_integer,to_signed,to_unsigned}
+}
+\lstdefinelanguage[utfpr]{Verilog}[base]{Verilog}{
+  alsoletter={0123456789'},
+  procnamekeys={module},
+  deletekeywords={integer,real,reg,time,wire},
+  morekeywords=[2]{integer,logic,real,reg,time,wire}
+}
+\lstdefinelanguage[utfpr]{Python}[base]{Python}{
+  alsoletter={0123456789},
+  procnamekeys={def,class},
+  deletekeywords={access,exec,print},
+  morekeywords={as,assert,async,await,False,None,nonlocal,True,with,yield},
+  deletekeywords=[2]{abs,all,any,enumerate,filter,input,isinstance,len,map,max,min,open,range,
+    reversed,round,sorted,sum,zip},
+  morekeywords=[3]{abs,all,any,enumerate,filter,input,isinstance,len,map,max,min,open,print,range,
+    reversed,round,sorted,sum,zip}
+}
+\lstset{defaultdialect=[utfpr]C,defaultdialect=[utfpr]C++,defaultdialect=[utfpr]VHDL,
+  defaultdialect=[utfpr]Verilog,defaultdialect=[utfpr]Python}
 \newfloat[chapter]{sourcecode}{loc}{\sourcecodename}
 \newlistof{listofsourcecodes}{loc}{\listofsourcecodesname}
 \newlistentry{sourcecode}{loc}{0}
@@ -1063,15 +804,15 @@
 \renewcommand{\cftsourcecodename}{\sourcecodename\space} 
 \renewcommand*{\cftsourcecodeaftersnum}{\hfill--\hfill}
 
-\newcommand{\incluirlistadecodigosfonte}{%% Definição do comando para inclusão da lista de ilustrações
+\newcommand{\incluirlistadecodigosfonte}{%% Definição do comando para inclusão da lista de códigos-fonte
   \pdfbookmark[0]{\listofsourcecodesname}{loc}%% Marcador
-  \begin{Spacing}{1.5}%% Espaçamento simples entre linhas
+  \begin{Spacing}{1}%% Espaçamento simples entre linhas
     \listofsourcecodes*
   \end{Spacing}
   \cleardoublepage%% Página de verso
 }
 
-% luiz - lista figura negrito
+% lista de figuras em negrito
 \renewcommand{\cftfigurepagefont}{\bfseries}
 \renewcommand{\cftfigurefont}{\bfseries}
 % lista tabelas em negrito
@@ -1083,43 +824,19 @@
 
 
 %% Lista de Figuras
-% \renewcommand{\cftfigurename}{\figurename\space}%% Nome da entrada na lista de objetos flutuantes (figura)
 \renewcommand*{\cftfigureaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (figura)
 \renewcommand{\afterloftitle}{\afterchaptertitle\vspace*{0.5\linha}}%% Espaçamento após o título da lista (figura)
 \setfloatadjustment{figure}{\centering}%% Ajuste do objeto flutuante (figura)
-%\newlistof{listofphotographs}{lop}{}%% Lista de objetos flutuantes (fotografia)
-%\newlistentry{photograph}{lop}{0}%% Entrada da lista de objetos flutuantes (fotografia)
-%\newfloat{photograph}{lop}{\photographname}%% Objeto flutuante (fotografia)
-%\renewcommand{\cftphotographname}{\photographname\space}%% Nome da entrada na lista de objetos flutuantes (fotografia)
-%\renewcommand*{\cftphotographaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (fotografia)
-%\renewcommand{\afterloptitle}{}%% Espaçamento após o título da lista (fotografia)
-%\setfloatadjustment{photograph}{\centering}%% Ajuste do objeto flutuante (fotografia)
-%\newlistof{listofgraphs}{loh}{}%% Lista de objetos flutuantes (gráfico)
-%\newlistentry{graph}{loh}{0}%% Entrada da lista de objetos flutuantes (gráfico)
-%\newfloat{graph}{loh}{\graphname}%% Objeto flutuante (gráfico)
-%\renewcommand{\cftgraphname}{\graphname\space}%% Nome da entrada na lista de objetos flutuantes (gráfico)
-%\renewcommand*{\cftgraphaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (gráfico)
-%\renewcommand{\afterlohtitle}{}%% Espaçamento após o título da lista (gráfico)
-%\setfloatadjustment{graph}{\centering}%% Ajuste do objeto flutuante (gráfico)
 \newcommand{\incluirlistadefiguras}{%% Definição do comando para inclusão da lista de figuras
   \pdfbookmark[0]{\listfigurename}{lof}%% Marcador
-  %\begin{Spacing}{1.5}%% Espaçamento simples entre linhas
   \begin{Spacing}{1}%% Espaçamento simples entre linhas
     \listoffigures*%% Impressão da lista de figuras
     
-    %% Lista de fotografias e gráficos estão separadas
-    %\section*{Fotografias}%% Seção fotografias
-    %\listofphotographs*%% Impressão da lista de fotografias
-    %\section*{Gráficos}%% Seção gráficos
-    %\listofgraphs*%% Impressão da lista de gráficos
   \end{Spacing}
   \cleardoublepage%% Página de verso
 }
 
 %% Lista de Fotografias
-%\newfloat[chapter]{sourcecode}{loc}{\sourcecodename}
-%\newlistof{listofsourcecodes}{loc}{\listofsourcecodesname}
-%\newlistentry{sourcecode}{loc}{0}
 
 
 \newlistof{listofphotographs}{lop}{\listphotographname}%% Lista de objetos flutuantes (fotografia)
@@ -1127,14 +844,13 @@
 \newfloat{photograph}{lop}{\photographname}%% Objeto flutuante (fotografia)
 \renewcommand{\cftphotographname}{\photographname\space}%% Nome da entrada na lista de objetos flutuantes (fotografia)
 \renewcommand*{\cftphotographaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (fotografia)
-\renewcommand{\afterloftitle}{\afterchaptertitle\vspace*{0.5\linha}}%% Espaçamento após o título da lista (fotografia)
 \setfloatadjustment{photograph}{\centering}%% Ajuste do objeto flutuante (fotografia)
 
-% luiz - lista de fotografias em negrito
+% lista de fotografias em negrito
 \renewcommand{\cftphotographpagefont}{\bfseries}
 \renewcommand{\cftphotographfont}{\bfseries}
 
-\newcommand{\incluirlistadefotografias}{%% Definição do comando para inclusão da lista de ilustrações
+\newcommand{\incluirlistadefotografias}{%% Definição do comando para inclusão da lista de fotografias
   \pdfbookmark[0]{\listphotographname}{lop}%% Marcador
   \begin{Spacing}{1}%% Espaçamento simples entre linhas
     \listofphotographs*%% Impressão da lista de fotografias
@@ -1143,21 +859,16 @@
 }
 
 %% Lista Geral
-%\newfloat[chapter]{sourcecode}{loc}{\sourcecodename}
-%\newlistof{listofsourcecodes}{loc}{\listofsourcecodesname}
-%\newlistentry{sourcecode}{loc}{0}
 
 
 \newlistof{listofgeralgraphs}{loge}{\listgeralgraphname}%% Lista de objetos flutuantes (geral)
-%\newlistentry{figure}{loge}{0}
 \newlistentry{geralgraph}{loge}{0}%% Entrada da lista de objetos flutuantes (geral)
-\newfloat{geralgraph}{loge}{\geralgraphname}%% Objeto flutuante (fotografia)
+\newfloat{geralgraph}{loge}{\geralgraphname}%% Objeto flutuante (geral)
 \renewcommand{\cftgeralgraphname}{\geralgraphname\space}%% Nome da entrada na lista de objetos flutuantes (geral)
-\renewcommand*{\cftgeralgraphaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (fotografia)
-\renewcommand{\afterloftitle}{\afterchaptertitle\vspace*{0.5\linha}}%% Espaçamento após o título da lista (fotografia)
-\setfloatadjustment{geralgraph}{\centering}%% Ajuste do objeto flutuante (fotografia)
+\renewcommand*{\cftgeralgraphaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (geral)
+\setfloatadjustment{geralgraph}{\centering}%% Ajuste do objeto flutuante (geral)
 
-% luiz - lista de fotografias em negrito
+% lista de ilustrações em negrito
 \renewcommand{\cftgeralgraphpagefont}{\bfseries}
 \renewcommand{\cftgeralgraphfont}{\bfseries}
 
@@ -1165,8 +876,6 @@
    \pdfbookmark[0]{\listgeralgraphname}{loge}%% Marcador
    \begin{Spacing}{1}%% Espaçamento simples entre linhas
      \listofgeralgraphs*%% Impressão da lista 
-%     %\listofgraphs*
-%     %\listoftabframeds*
   \end{Spacing}
    \cleardoublepage%% Página de verso
  }
@@ -1178,17 +887,16 @@
 \newfloat{graph}{loh}{\graphname}%% Objeto flutuante (gráfico)
 \renewcommand{\cftgraphname}{\graphname\space}%% Nome da entrada na lista de objetos flutuantes (gráfico)
 \renewcommand*{\cftgraphaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (gráfico)
-\renewcommand{\afterloftitle}{\afterchaptertitle\vspace*{0.5\linha}}%% Espaçamento após o título da lista (gráfico)
 \setfloatadjustment{graph}{\centering}%% Ajuste do objeto flutuante (gráfico)
 
-% luiz - lista de gráficos em negrito
+% lista de gráficos em negrito
 \renewcommand{\cftgraphpagefont}{\bfseries}
 \renewcommand{\cftgraphfont}{\bfseries}
 
-\newcommand{\incluirlistadegraficos}{%% Definição do comando para inclusão da lista de ilustrações
+\newcommand{\incluirlistadegraficos}{%% Definição do comando para inclusão da lista de gráficos
   \pdfbookmark[0]{\listgraphname}{loh}%% Marcador
   \begin{Spacing}{1}%% Espaçamento simples entre linhas
-    \listofgraphs*%% Impressão da lista de fotografias
+    \listofgraphs*%% Impressão da lista de gráficos
   \end{Spacing}
   \cleardoublepage%% Página de verso
 }
@@ -1199,13 +907,10 @@
 \newfloat{tabframed}{lod}{\tabframedname}%% Objeto flutuante (quadro)
 \renewcommand{\cfttabframedname}{\tabframedname\space}%% Nome da entrada na lista de objetos flutuantes (quadro)
 \renewcommand*{\cfttabframedaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (quadro)
-\renewcommand{\afterlodtitle}{}%% Espaçamento após o título da lista (quadro)
-\setfloatadjustment{tabframed}{\centering}%% Ajuste do objeto flutuante (quadro)
-\renewcommand*{\cfttabframedaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (quadro)
 \renewcommand{\afterlodtitle}{\afterchaptertitle\vspace*{0.5\linha}}%% Espaçamento após o título da lista (quadro)
 \setfloatadjustment{tabframed}{\centering}%% Ajuste do objeto flutuante (quadro)
 
-% luiz - lista de quadros em negrito
+% lista de quadros em negrito
 \renewcommand{\cfttabframedpagefont}{\bfseries}
 \renewcommand{\cfttabframedfont}{\bfseries}
 
@@ -1219,7 +924,6 @@
 
 
 %% Lista de tabelas
-% \renewcommand{\cfttablename}{\tablename\space}%% Nome da entrada na lista de objetos flutuantes (tabela)
 \renewcommand*{\cfttableaftersnum}{~~--~~}%% Conteúdo após a entrada na lista de objetos flutuantes (tabela)
 \renewcommand{\afterlottitle}{\afterchaptertitle\vspace*{0.5\linha}}%% Espaçamento após o título da lista (tabela)
 \setfloatadjustment{table}{\centering}%% Ajuste do objeto flutuante (tabela)
@@ -1369,17 +1073,6 @@
   \vspace*{0pt}%% Espaçamento vertical
 }
 
-\newenvironment{listadeSimbolosGerais}{%% Formatação 
-  \begin{Spacing}{1.0}%% Espaçamento simples entre linhas
-    \section*{}%% Seção notações
-    \normalsize
-    \begin{xtabular}{@{}p{25mm}@{}p{110mm}@{}>{\hspace*{\fill}}p{25mm}}%% Ambiente xtabular
-}{%%
-    \end{xtabular}
-  \end{Spacing}
-  \vspace*{0pt}%% Espaçamento vertical
-}
-
 %% Lista de símbolos (configuração do pacote nomencl)
 \newlength{\rmnomlabel}%% Escala espaçamento do rótulo de símbolo
 \setlength{\nomlabelwidth}{23mm}%% Largura do rótulo do símbolo
@@ -1437,25 +1130,13 @@
   \let\tempf@rtoc\f@rtoc\def\f@rtoc{\texorpdfstring{\MakeTextUppercase{\tempf@rtoc}}{\tempf@rtoc}}%%
 }
 \settocpreprocessor{chapter}{%% Título do capítulo no sumário em letras maíusculas
-  %\let\tempf@rtoc\f@rtoc\def\f@rtoc{\texorpdfstring{\MakeTextUppercase{\tempf@rtoc}}{\tempf@rtoc}}%%
   \let\tempf@rtoc\f@rtoc\def\f@rtoc{\texorpdfstring{\MakeTextUppercase{\tempf@rtoc}}{\tempf@rtoc}}%%
 }
 
-%% luiz : TODO - fazer só a primeira letra maiúscula e o resto minusculo automático - tentei mas perdeu a formatação, sugestão: https://tex.stackexchange.com/questions/380500/first-letter-upper-case-and-other-letters-in-lower-case
-
-
-\let\oldcontentsline\contentsline%% Título da seção no sumário em letras maíusculas
-\def\contentsline#1#2{%%
-  \expandafter\ifx\csname l@#1\endcsname\l@section\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi%%
-  {\oldcontentsline{#1}{#2}}{\oldcontentsline{#1}{#2}}%%
-} % ver o caixa alta no sumário e no texto... 
-
-% fim
-
 \renewcommand{\cftpartfont}{\normalfont\normalsize\bfseries}%% Estilo da parte no sumário
 \renewcommand{\cftchapterfont}{\normalfont\normalsize\bfseries}%% Estilo do capítulo no sumário
-% luiz - sumário em negrito
-\renewcommand{\cftsectionfont}{\normalfont\normalsize\scshape\bfseries}%% Estilo da seção no sumário
+% seção secundária do sumário em negrito
+\renewcommand{\cftsectionfont}{\normalfont\normalsize\scshape\bfseries}%% Estilo da seção no sumário (o título usa \l@section)
 \renewcommand{\cftsubsectionfont}{\normalfont\normalsize}%% Estilo da subseção no sumário
 \renewcommand{\cftsubsubsectionfont}{\normalfont\normalsize}%% Estilo da subsubseção no sumário
 \renewcommand{\cftparagraphfont}{\normalfont\normalsize\itshape}%% Estilo do parágrafo no sumário
@@ -1467,7 +1148,6 @@
 \renewcommand{\cftsubsubsectionpagefont}{\normalfont\normalsize}%% Estilo da página da subsubseção no sumário
 \renewcommand{\cftparagraphpagefont}{\normalfont\normalsize}%% Estilo da página do parágrafo no sumário
 \renewcommand{\cftsubparagraphpagefont}{\normalfont\normalsize}%% Estilo da página do subparágrafo no sumário
-% \if@semrecuonosumario%% Remoção do recuo dos itens no sumário
   \setlength{\cftpartindent}{0pt}%% Recuo do título da parte
   \setlength{\cftchapterindent}{0pt}%% Recuo do título do capítulo
   \setlength{\cftsectionindent}{0pt}%% Recuo do título da seção
@@ -1475,7 +1155,6 @@
   \setlength{\cftsubsubsectionindent}{0pt}%% Recuo do título da subsubseção
   \setlength{\cftparagraphindent}{0pt}%% Recuo do título do parágrafo
   \setlength{\cftsubparagraphindent}{0pt}%% Recuo do título do subparágrafo
-%\fi
 \setlength{\cftbeforepartskip}{2em\@plus\p@}%% Remoção de espaço adicional antes de uma parte nas listas
 \setlength{\cftbeforechapterskip}{0.1em\@plus\p@}%% Remoção de espaço adicional antes de um capítulo nas listas
 \renewcommand*{\insertchapterspace}{}%% Remoção do espaço vertical de um capítulo nas listas
@@ -1494,7 +1173,6 @@
 \renewcommand{\bibsection}{%% Formatação da lista de referências
   \chapter*{\bibname}
   \bibmark
-  % luiz
   \singlespacing
   \ifnobibintoc\else
     \phantomsection
@@ -1514,33 +1192,8 @@
   \printglossary%% Impressão do glossário
 }
 
-\def\@chapapp{Chapter}%
-\makechapterstyle{postext}{%%
-     \chapterstyle{default}%
-     \renewcommand*{\chapterheadstart}{}%
-    \renewcommand{\chapterheadstart}{}%
-     \renewcommand*{\printchaptername}{}%
-     \renewcommand*{\chapternamenum}{}%
-     \renewcommand*{\chapnumfont}{\normalfont\scshape\MakeTextLowercase}%
-     \renewcommand*{\printchapternum}{}%
-     \renewcommand*{\afterchapternum}{}%
-     \renewcommand*{\printchapternonum}{}%
-     \renewcommand*{\chaptitlefont}{\normalfont\large\bfseries}%
-     \renewcommand*{\printchaptertitle}[1]{%%
-          \null
-          \vfill
-          \centering %
-          \chaptitlefont{\@chapapp\ \thechapter\ -- ##1}%
-          \vfill
-        \cleardoublepage
-      }%
-}%
-
-% \newcommand*{\ABNTtravessao}{-$\!$-}
-
 %% Apêndices
 \newenvironment{arquivosdeapendices}{%% Definição do ambiente arquivosdeapendices
-  %\chapterstyle{postext}
   \begin{apendicesenv}%% Ambiente apendicesenv
     \renewcommand{\appendixtocname}{%% Nome da parte apêndices no sumário
       \texorpdfstring{\uppercase{\apendicesname}}{\apendicesname}%%
@@ -1552,11 +1205,9 @@
 
 %% Anexos
 \newenvironment{arquivosdeanexos}{%% Definição do ambiente arquivosdeanexos
-  %\chapterstyle{postext}
   \renewcommand{\Hy@appendixstring}{anexo}%% Definição do comando para o rótulo anexo
   \xdef\Hy@chapapp{\Hy@appendixstring}%% Definição do rótulo anexo
     \begin{anexosenv}%% Ambiente anexosenv
-      %\renewcommand{\appendixtocname}{Anexo}
       \renewcommand{\appendixtocname}{%% Nome da parte anexos no sumário
       \texorpdfstring{\uppercase{\anexosname}}{\anexosname}%%
     }
@@ -1611,8 +1262,8 @@
 \setlength{\afterchapskip}{\linha}%% Espaçamento após o título do capítulo
 \setlength{\beforesecskip}{\linha}%% Espaçamento antes do título da seção
 \setlength{\aftersecskip}{\linha}%% Espaçamento após o título da seção
-\setlength{\beforesubsecskip}{\linha}%% Espaçamento antes do título da subsubseção
-\setlength{\aftersubsecskip}{\linha}%% Espaçamento após o título da subsubseção
+\setlength{\beforesubsecskip}{\linha}%% Espaçamento antes do título da subseção
+\setlength{\aftersubsecskip}{\linha}%% Espaçamento após o título da subseção
 \setlength{\beforesubsubsecskip}{\linha}%% Espaçamento antes do título da subsubseção
 \setlength{\aftersubsubsecskip}{\linha}%% Espaçamento após o título da subsubseção
 \setlength{\beforeparaskip}{\linha}%% Espaçamento antes do título do parágrafo
@@ -1656,10 +1307,10 @@
   skip=1pt%%
 }
 
-% Luiz - tamanho da linha de cima da nota de rodapé
+% tamanho da linha de cima da nota de rodapé
 \renewcommand{\footnoterule}{\kern-3pt \hrule width 5cm \kern 2.6pt}
 
-% Luiz - comando fonte - se deixar em branco (ex. /fonte{}  - sem espaço) será preenchido automático com autor e ano.
+% comando fonte - se deixar em branco (ex. \fonte{} - sem espaço) será preenchido automático com autor e ano.
 % comandos para figuras e tabelas com fonte:
 \renewcommand{\fonte}[1]{
 \ifx\hfuzz#1\hfuzz
@@ -1680,36 +1331,45 @@
   \immediate\write18{makeindex \jobname.nlo -s nomencl.ist -o \jobname.nls}\relax%% Compilação dos símbolos
 \fi
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Typesetting
+%% Texto em maiúsculas
+\newcommand{\allcaps}[1]{\MakeTextUppercase{#1}}
 
-% Command to turn all letters uppercase
-\newcommand{\allcaps}[1]{\uppercase\expandafter{#1}}
-
-% Command to underline the text
+%% Texto sublinhado
 \newcommand{\underln}[1]{$\underline{\text{#1}}$}
 
- \renewcommand*{\l@section}[2]
- {% luiz - o xmakefirstuc está funcionando, todavia a primeira coisa que vem é o número... e depois o texto, então ele não deixa a primeira letra maiúscula por causa disso... tem que ver como resolver
-     \l@chapapp{\ABNTEXsectionfont\xmakefirstuc{#1}}{#2}{\cftsectionname}
- }
- 
+%% Seção secundária no sumário com a mesma formatação do título (negrito)
+\renewcommand*{\l@section}[2]{%
+  \l@chapapp{\ABNTEXsectionfont #1}{#2}{\cftsectionname}%
+}
+
  \renewcommand{\cftdotsep}{0.8}
 % Redefinição do título da \subsubsection para remover indentação
 \RequirePackage{titlesec}
-\RequirePackage[normalem]{ulem} 
-\RequirePackage{tikz}% habilita \uline
+\RequirePackage[normalem]{ulem}%% \uline
+\RequirePackage{tikz}%% Carrega o xcolor, usado no \colorlet abaixo
 
 \titleformat{\subsubsection}
   [block]
   {\normalfont\normalsize}
   {\thesubsubsection}
   {1em}
-  {\uline}  % <-- sublinha apenas o conteúdo do título
+  {\uline}%% Sublinha só o título, sem o número
 
 \titlespacing*{\subsubsection}
   {0pt}                                   % sem indentação à esquerda
   {3.25ex plus 1ex minus .2ex}            % espaço acima
   {1.5ex plus .2ex}                       % espaço abaixo
 
-  
+%% As maiúsculas dos títulos também podem mudar o nome da cor em \textcolor{red}
+\colorlet{RED}{red}
+
+%% Cores dos códigos-fonte, criadas depois do xcolor para não gerar avisos
+\definecolor{codigopalavra}{rgb}{0.5,0.1,0.5}%% Palavras-chave
+\definecolor{codigotipo}{rgb}{0.58,0.34,0}%% Tipos
+\definecolor{codigofuncao}{rgb}{0.75,0.1,0.15}%% Funções
+\definecolor{codigonome}{rgb}{0,0.36,0.42}%% Variáveis e outros nomes
+\definecolor{codigovalor}{rgb}{0.6,0.2,0.4}%% Números
+\definecolor{codigotexto}{rgb}{0.15,0.42,0.15}%% Textos entre aspas
+\definecolor{codigocomentario}{rgb}{0.42,0.42,0.42}%% Comentários
+\definecolor{codigolinha}{rgb}{0.42,0.42,0.42}%% Números das linhas
+\definecolor{codigomoldura}{rgb}{0.7,0.7,0.7}%% Moldura

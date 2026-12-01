@@ -4,7 +4,7 @@
 O desenvolvimento do hardware será estruturado de forma estritamente modular, dividindo a arquitetura do processador em blocos funcionais discretos e independentes, o que viabiliza a reutilização desses módulos em projetos futuros. Adota-se o modelo clássico de caminho de dados (\textit{datapath}) em ciclo único, no qual o fluxo de processamento de uma instrução ocorre integralmente dentro de um único período de \textit{clock}. A integração dessas unidades será realizada de forma hierárquica por meio de um módulo de topo (\textit{top-level}), o qual gerencia as interconexões de sinais internos, facilitando tanto as simulações comportamentais quanto a síntese física na plataforma Nexys A7.
 
 
-A estrutura interna do processador será segmentada em cinco blocos principais: Unidade de Busca, composta pelo PC e por um somador dedicado; Unidade de Decodificação, constituída pelo circuito decodificador da instrução e pelo Banco de Registradores; Unidade de Execução (ALU); Unidade de Memória de dados; e Unidade de Escrita (\textit{Write-Back}). A interação simplificada entre esses blocos pode ser visualizada na Figura \ref{fig:comunicacaoBloco}. Essa partição do sistema foi projetada para garantir o isolamento de falhas durante os testes individuais e, estrategicamente, para facilitar a conversão futura da microarquitetura para o modelo segmentado em \textit{pipeline}, tomando como referência o caminho de dados estabelecido por \citeonline{hennessy2017organizacao} para um núcleo com suporte a sete instruções, \textit{ load doubleword}, \textit{store doubleword }, \textit{add}, \textit{sub}, \textit{and}, \textit{or} e \textit{beq} é ilustrado na Figura \ref{fig:caminhoDadosRiscV}.
+A estrutura interna do processador será segmentada em cinco blocos principais: Unidade de Busca, composta pelo \acs{PC} e por um somador dedicado; Unidade de Decodificação, constituída pelo circuito decodificador da instrução e pelo Banco de Registradores; Unidade de Execução (\acs{ALU}); Unidade de Memória de dados; e Unidade de Escrita (\textit{Write-Back}). A interação simplificada entre esses blocos pode ser visualizada na Figura \ref{fig:comunicacaoBloco}. Essa partição do sistema foi projetada para garantir o isolamento de falhas durante os testes individuais e, estrategicamente, para facilitar a conversão futura da microarquitetura para o modelo segmentado em \textit{pipeline}, tomando como referência o caminho de dados estabelecido por \citeonline{hennessy2017organizacao} para um núcleo com suporte a sete instruções, \textit{ load doubleword}, \textit{store doubleword }, \textit{add}, \textit{sub}, \textit{and}, \textit{or} e \textit{beq} é ilustrado na Figura \ref{fig:caminhoDadosRiscV}.
 
 
 \begin{figure}[!htb]
@@ -38,7 +38,7 @@ Um dos metodos mais visto para somadores na literatura é utilizando um circuito
 
 % NOTA (Overleaf, 09/09): "tenho que ver essa soma". Conferido: 191 + 874 = 1065, com "vai um" nas dezenas e nas centenas.
 \begin{equation}
-    \opadd[carrystack=true]{191}{874}
+    \opadd{191}{874}
     \label{eq:soma_colunas}
 \end{equation}
 
@@ -99,7 +99,7 @@ $$C_{out} = (A \cdot B) + (C_{in} \cdot (A \oplus B))$$
 Uma subtração nada mais é que a soma entre um numero positivo e um nuemro negativo, portanto para subtarir dois nuemos basta que trasnfomemos esse nuemro em negativo utilizando a o metodo para complemteto de dois, portanto podemos utilizar uma inversora e enviar um sinal de carry-in 1
 
 % NOTA (Overleaf, 09/09): "Falar sobre a FPGA na fundamentação teórica e trocar por LUT aqui". Fundamentação feita (LUT, CLB, CARRY4, LUTRAM, BRAM); falta trocar "parte lógica da FPGA" por LUTs neste parágrafo.
-tendo as equaçoes um método de criar um soamdor seria apenas criar um somador dentro do verilog utilizando a parte logica da FPGA, porem se feito assim o caminho critico aba ficando muito grande devido a progração dos bits, para resolver isso e melhorar esse efeito de propragação de bits as FPGA possui unidade propria de alta velocidade feita para acelerar o transporte de bit chamada carry4
+tendo as equaçoes um método de criar um soamdor seria apenas criar um somador dentro do verilog utilizando a parte logica da \acs{FPGA}, porem se feito assim o caminho critico aba ficando muito grande devido a progração dos bits, para resolver isso e melhorar esse efeito de propragação de bits as \acs{FPGA} possui unidade propria de alta velocidade feita para acelerar o transporte de bit chamada carry4
 
 explciar sobre o carry4
 
@@ -108,9 +108,7 @@ Para utilizar os blocos carry pode ser feito utilizando operadores "+" ou "-" qu
 Foi desenvolvido dois modulos, o primeiro contendo um soamdor com a feramente automatica da Listing \ref{lst:sub_auto} e o segundo da Lissting \ref{lst:sub_manula} onde alem de estanciar os dois blocos carry4 nescessario foi precisso relizar tanto a operação  de inverter o op\_b e realizar a XOR com op\_a. 
 
 
-\end{lstlisting}
-
-Obserevando os diagrmas gerado pela feramente de schematci gerado pelo virado pós-implementação é posivel observar algumas pequenas defirenças, na Figura \ref{fig:sub_auto} do circuito gerado automatico é possível observar que foi criado oito LUT e tres carry4, ja na Figura \ref{fig:sub_manual} um bloco de carry4 foi substituido por uma LUT de 1 bit.
+Obserevando os diagrmas gerado pela feramente de schematci gerado pelo virado pós-implementação é posivel observar algumas pequenas defirenças, na Figura \ref{fig:sub_auto} do circuito gerado automatico é possível observar que foi criado oito \acs{LUT} e tres carry4, ja na Figura \ref{fig:sub_manual} um bloco de carry4 foi substituido por uma \acs{LUT} de 1 bit.
 \begin{figure}[!htb]
      \centering 
      \caption{Diagrama do circuito resultante do circuito de subtração automático}
@@ -136,7 +134,11 @@ Obserevando os diagrmas gerado pela feramente de schematci gerado pelo virado p�
 Somente observar o diagrama diz nada sobre efeiciencia, para realmete conseguir definir qual o melhor é preciso fazer uma comparação entre os tempo dos caminhos criticos, para conseguir determinar a distancia entre os caminhos criticos é preciso colocar um registrador em cada entrada e saida, parra assim a feramenta de analise de timing do proprio software vivado conseguir calcular o caminho critico. Portanto foi feito o código X que intancia os registradores  e os dois modulos.
 
 
-\begin{lstlisting}[language=Verilog, caption={Modulo em SystemVerilog do Subtração para comaprativo de desempenho manula}, label={lst:sub_manula}]
+\begin{sourcecode}[!htb]
+ \caption{Modulo em SystemVerilog do Subtração para comaprativo de desempenho manula}
+ \label{lst:sub_manula}
+ \addcontentsline{loge}{sourcecode}{\protect\numberline{\thesourcecode}Modulo em SystemVerilog do Subtração para comaprativo de desempenho manula}
+\begin{lstlisting}[language=Verilog]
 module top_benchmark (
     input  logic        clk,
     input  logic [15:0] switch,
@@ -161,6 +163,8 @@ module top_benchmark (
     end
 endmodule
 \end{lstlisting}
+ \fonte{Autoria própria (2026)}
+\end{sourcecode}
 
 Com o circuito montado é executado na ferameta de compilaççã odo código até a etapada de implemetmnação, assim permitidno utilizar a analise de design de implemtnação, dentro desse relatório o inteeresante é analise do \textit{Setup timing} dos caminhos de circuito interno, o valor desses realtorio é o tempo nescessario para que uma informação saia do registradores internos, seja processado e chege no registrador de saida, com estabilidade suficiente para garantir que o valor que será salvo é realmet o valor coreto e não algum erro causando por transição de sinal.
 
@@ -191,18 +195,18 @@ Realizando um comaprativo entre a elaboração da alu, primeio o modelo mais sim
 Para realizar o teste foi elaborado o modulo  superior simples com registradores na entrada e saída para ser posivel utilizar a feramtena de analise de tempo.
 
 
-Seguindo o mesmo padrão foi realizado um teste elaborando a ALU inpirado na implementação realizada no livro \citeonline{vahid2008sistemas}, nesse modelo é precisso dividir a ALU em dois blocos, um só responsavel pela soma, e outro chamado de extensão, querealiza qualqiuer manipulação nessecesaria. Portanto foi produzido os tres modulos, codigo x contendo sómente a intencia dos dois blocos, o código x contendo a descrição da extensão onde é realizado as modificaçoes, e por fim o codigo x soemnte realizando a soma dos valores e dando o resultado.
+Seguindo o mesmo padrão foi realizado um teste elaborando a \acs{ALU} inpirado na implementação realizada no livro \citeonline{vahid2008sistemas}, nesse modelo é precisso dividir a \acs{ALU} em dois blocos, um só responsavel pela soma, e outro chamado de extensão, querealiza qualqiuer manipulação nessecesaria. Portanto foi produzido os tres modulos, codigo x contendo sómente a intencia dos dois blocos, o código x contendo a descrição da extensão onde é realizado as modificaçoes, e por fim o codigo x soemnte realizando a soma dos valores e dando o resultado.
 
 
 
 
 
-Alem dos dois modelos foi explorado o usso de Intenligencia Artificial generativa para tentar obter um resultado com maior velociade, par isso foi solictado as IA Gemini, ChatGpt e Claude para gerarem uma ALU similar as anterios porem do melhor meio para reduzir o tempo
+Alem dos dois modelos foi explorado o usso de Intenligencia Artificial generativa para tentar obter um resultado com maior velociade, par isso foi solictado as IA Gemini, ChatGpt e Claude para gerarem uma \acs{ALU} similar as anterios porem do melhor meio para reduzir o tempo
 
 
 
 % NOTA (Overleaf, 21/09): "refazer a análise" / "resposta do gemini do porquê da diferença" (link privado do Gemini, não acessível fora da conta do autor).
-A Tabela \ref{tab:alu_comparacao} foi elaborado com basse nos resultados a analise de implemtação do vivado sendo analisado o Tempo do caminho critino em ns, o consumo total e a quantidade de LUT ocupada. O consumo de energia de energia dos 5 metodos ficaram com valores praticametne iguais, de forma simila rocore nas LUT só tendo duas execoes que abaramutilizando muito mais espaço que os demais, agora o caminho critico sim ha umadifereça bem significativa  einteresante, onde o memtodo mais simples acabou tendo um tempo muito maior queo o nescessario, ja o memtodo do livro ja alcançou um resultado satisfatório, porem ainda é posivel conseguir um pouco mais de velocidade utilizando o modelo gerado pelo gemini, onde conseguiu o menor dos tempo.
+A Tabela \ref{tab:alu_comparacao} foi elaborado com basse nos resultados a analise de implemtação do vivado sendo analisado o Tempo do caminho critino em ns, o consumo total e a quantidade de \acs{LUT} ocupada. O consumo de energia de energia dos 5 metodos ficaram com valores praticametne iguais, de forma simila rocore nas \acs{LUT} só tendo duas execoes que abaramutilizando muito mais espaço que os demais, agora o caminho critico sim ha umadifereça bem significativa  einteresante, onde o memtodo mais simples acabou tendo um tempo muito maior queo o nescessario, ja o memtodo do livro ja alcançou um resultado satisfatório, porem ainda é posivel conseguir um pouco mais de velocidade utilizando o modelo gerado pelo gemini, onde conseguiu o menor dos tempo.
 
 
 
@@ -228,11 +232,11 @@ A Tabela \ref{tab:alu_comparacao} foi elaborado com basse nos resultados a anali
 \subsection{Operações e I/O}
 \label{sub:operacoes}
 
-Fazendo uma analise das intrunçoes foi determinado as operaçoes que a ULA será capaz de realizar, essas opçoes foram definidasd pensando em melhorar a velocidade das operaçoes, contemplando todas as operaçoes nscessarias confome a Tabela \ref{tab:alu_rv32i}, as operaçoes \textit{ECALL, EBREAK} e \textit{FENCE} não utilizan a ALU toda sua manipulação é relizado diretamente pela unidade de controle. 
+Fazendo uma analise das intrunçoes foi determinado as operaçoes que a ULA será capaz de realizar, essas opçoes foram definidasd pensando em melhorar a velocidade das operaçoes, contemplando todas as operaçoes nscessarias confome a Tabela \ref{tab:alu_rv32i}, as operaçoes \textit{ECALL, EBREAK} e \textit{FENCE} não utilizan a \acs{ALU} toda sua manipulação é relizado diretamente pela unidade de controle. 
 
 % NOTA (Overleaf, 21/09): "tenho que ver se realmente vou conseguir reduzir esse mux". Confirmado no RTL: LUI usa OP_PASS_B com o imediato
 % na entrada B (control_unit.sv), sem mux para zerar A; JAL/JALR também usam OP_PASS_B com PC+4.
-Duas intruçoes que foram adicoandas nessa imp,emtação para reduzir ocamnho critico foram a PAS\_B evitando assi m a nescessidade de um mux para realziar a operação LUI sem qualquer interferencia do valor que tiver em A assi removendo a nescessidade de um mux apra garir valor. Outra intrução incomun é a de igualdade para assim conseguir reduzir o caminho critico evitando que todas as saidas da ALU tivesse que garantir esta zerada para sair o sinal de 1 na flag de zero, co mesta operaçã oela faz  ocomaprativo direto e colcoa no baramenteo de saida o resultado, onde o primeiro bit menso significado contem o resultado da operação, esse memso bit é o direciaonado para flag zero, apesar que ao fazer isso em outras intruçoes o valro dessa flag pode estar errado, porem como só para duas intruçoes esse dinal vai importar habilitando fica a cargo da unidade de contrle utilizar ou não. 
+Duas intruçoes que foram adicoandas nessa imp,emtação para reduzir ocamnho critico foram a PAS\_B evitando assi m a nescessidade de um mux para realziar a operação LUI sem qualquer interferencia do valor que tiver em A assi removendo a nescessidade de um mux apra garir valor. Outra intrução incomun é a de igualdade para assim conseguir reduzir o caminho critico evitando que todas as saidas da \acs{ALU} tivesse que garantir esta zerada para sair o sinal de 1 na flag de zero, co mesta operaçã oela faz  ocomaprativo direto e colcoa no baramenteo de saida o resultado, onde o primeiro bit menso significado contem o resultado da operação, esse memso bit é o direciaonado para flag zero, apesar que ao fazer isso em outras intruçoes o valro dessa flag pode estar errado, porem como só para duas intruçoes esse dinal vai importar habilitando fica a cargo da unidade de contrle utilizar ou não. 
 
 
 \begin{table}[!htb]
@@ -244,7 +248,7 @@ Duas intruçoes que foram adicoandas nessa imp,emtação para reduzir ocamnho cr
 \textbf{Descrição / Função} & \textbf{Operação da ALU} & \textbf{Código Binário} & \textbf{Instruções RISC-V} \\
 \midrule
 Soma & \texttt{ADD} & \texttt{0000} & 
-    \begin{tabular}[t]{@{}l@{}\texttt{ADD}, \texttt{ADDI}, \texttt{LW}, \texttt{SW}, \texttt{LB}, \texttt{LH}, \\ \texttt{LBU}, \texttt{LHU}, \texttt{SB}, \texttt{SH}, \texttt{AUIPC}\end{tabular} \\
+    \begin{tabular}[t]{@{}l@{}}\texttt{ADD}, \texttt{ADDI}, \texttt{LW}, \texttt{SW}, \texttt{LB}, \texttt{LH}, \\ \texttt{LBU}, \texttt{LHU}, \texttt{SB}, \texttt{SH}, \texttt{AUIPC}\end{tabular} \\
 \addlinespace
 Subtração & \texttt{SUB} & \texttt{0001} & 
     \texttt{SUB}\\
@@ -284,7 +288,7 @@ Passagem Direta do Operando B & \texttt{PASS\_B} & \texttt{1010} &
 \end{table}
 
 
-Para este projeto as entradas composta por dois baramenteos de dados  A e B com 32 bits e um baramento de seleção com quatros bits. A saida será composta por um barramento de 32 bits com os dados, e um bit indicando se o resultado da ALU é zerro, se dá a nescessidade desse bit zerro para as intruçoes de desvio \textit{BEQ} e \textit{BNE} onde é precisso realizar uma comparação para ver se os valores são iguais, para isso realiza uma subtração e verifica se o valor é zero, onde só será zero se os dosi valores de entrada forem ezatamente igual, até mesmo o sinal. 
+Para este projeto as entradas composta por dois baramenteos de dados  A e B com 32 bits e um baramento de seleção com quatros bits. A saida será composta por um barramento de 32 bits com os dados, e um bit indicando se o resultado da \acs{ALU} é zerro, se dá a nescessidade desse bit zerro para as intruçoes de desvio \textit{BEQ} e \textit{BNE} onde é precisso realizar uma comparação para ver se os valores são iguais, para isso realiza uma subtração e verifica se o valor é zero, onde só será zero se os dosi valores de entrada forem ezatamente igual, até mesmo o sinal. 
 
 \subsection{Validação ALU}
 \label{sub:tb_alu}
@@ -305,15 +309,15 @@ Uma intrução de 32 bits é dividida em 4 bytes, onde cada uma fica seguido ap�
 % nem o arquivo program_bytes.mem (instruction_memory.sv, parâmetro MEM_FILE).
 image
 
-o modulo de busca de intrução é relativamente simplples, compsoto por um registrador de progrma (PC, do ingles \textit{Progrman count}), esse registrador guarda o valor da intrução que será 
+o modulo de busca de intrução é relativamente simplples, compsoto por um registrador de progrma (\acs{PC}, do inglês \acl{PC}), esse registrador guarda o valor da intrução que será 
 
 % NOTA (Overleaf, 29/09): "adicionar valor máximo". O PC de 32 bits endereça até 2^32 bytes (4 GiB), isto é, 2^30 instruções;
 % no projeto MEM_DEPTH = 1024 palavras (4 KiB).
 O tamanho da memoria de intruçoes pode chegar até (valor maximo), porem para esta aplicação não é nescessario tão grande portanto será utilizado apenas 1024 endereços.
 
-para o modulo de busca ficou com cinco entradas e tres saidas. Uma entrada para   o \textit{clock} (clk), uma para reiniciar o modulo (rest_i), uma para permitir a escrita no registrador pc (pq_write_i), essas entradas não serão utilzadas normalmente, são apenas para iniciação e controle manual, um baramento com novo endereço do desvio (new_pc_i) e um bit de controle para realizar o desvio para o endereço do new_pc_i (pc_branch_i), essas etradas é para realizar todas as intruçoes de desvio coretamente.
+para o modulo de busca ficou com cinco entradas e tres saidas. Uma entrada para   o \textit{clock} (clk), uma para reiniciar o modulo (rest\_i), uma para permitir a escrita no registrador pc (pq\_write\_i), essas entradas não serão utilzadas normalmente, são apenas para iniciação e controle manual, um baramento com novo endereço do desvio (new\_pc\_i) e um bit de controle para realizar o desvio para o endereço do new\_pc\_i (pc\_branch\_i), essas etradas é para realizar todas as intruçoes de desvio coretamente.
 
-As saidas serão composta pela intrção que foi lida da memoria (instr_o), o atual valor do pc, que será utilizado para o calcular do endereço de desvio (pc_o) e o valor de pc mais quatro, que representa  oproximo endereço casso não acontença nenhum desvio, esse valor será armazenados nas intruçoes JAL e JAR
+As saidas serão composta pela intrção que foi lida da memoria (instr\_o), o atual valor do pc, que será utilizado para o calcular do endereço de desvio (pc\_o) e o valor de pc mais quatro, que representa  oproximo endereço casso não acontença nenhum desvio, esse valor será armazenados nas intruçoes JAL e JAR
 
 O modulo possui funcionanmenteo simples, a cada mudança de clock ele atualiza o valor do contandor do pc, ou para o valor pc + 4 ou para o endereço do desvio. O valor do pc é diividido em tres caminhos, para ler o valro da INTRUÇÃO, soamr 4 ou para saida.
 
@@ -324,23 +328,23 @@ Todos os teste pasaram perfeitamente nessa estapa.
 \section{Execução}
 \label{sec:executar}
 
-A unidade de Execução é compsota por duas partes, a ALU e bloco de desvio.
+A unidade de Execução é compsota por duas partes, a \acs{ALU} e bloco de desvio.
 
 % NOTA (Overleaf, 20/10): "Diferente do modelo de referência do livro, não vai ser preciso fazer o desvio para a instrução JAL porque ela já sai do imm deslocada".
 % Confirmado no RTL: imm_gen.sv já monta os imediatos B e J com bit 0 = 0 (linhas 58 e 70) e execution.sv:145 usa imm_i direto no somador
 % de desvio, sem o bloco "Shift left 1" da Figura fig:caminhoDadosRiscV. O texto abaixo ainda diz "imm deslocado um bit para esquerda".
-Para comteplar todas as intruções do conjuunto rv32i é preciso que as entradas da ALU alterem dependnendo da intrução, na entrada A para a maioria das intruçoes entra o valor do registrador um, porem para a intrução AUIPC é preciso ter o valor do pc, portanto na entrada A entrar´o pc ou imm, sendo definidio pelo sinal de controle control_alu_a vindo da CU.
+Para comteplar todas as intruções do conjuunto rv32i é preciso que as entradas da \acs{ALU} alterem dependnendo da intrução, na entrada A para a maioria das intruçoes entra o valor do registrador um, porem para a intrução AUIPC é preciso ter o valor do pc, portanto na entrada A entrar´o pc ou imm, sendo definidio pelo sinal de controle control\_alu\_a vindo da \acs{CU}.
 
-A entrda B da ALU, ja pode assumir tres valores, o valrodireto do resgistrador 2 para intruçoes do tipo R e tipo B, para as intruçoes de desvio incondicional será posivel etrarr o valor de pc + 4, para assim registrar ela nos registradores, essa escolha foi tomada com o bjetivco de reduzir o caminho critico evitando um mux na entrada da memoria do registrador, para as demais intruçoes o valor sera o imm deslocado um bit para esquerda, esse deslocamneto é definido pela propria rv322i para garantir o alinhamento da memoria.
+A entrda B da \acs{ALU}, ja pode assumir tres valores, o valrodireto do resgistrador 2 para intruçoes do tipo R e tipo B, para as intruçoes de desvio incondicional será posivel etrarr o valor de pc + 4, para assim registrar ela nos registradores, essa escolha foi tomada com o bjetivco de reduzir o caminho critico evitando um mux na entrada da memoria do registrador, para as demais intruçoes o valor sera o imm deslocado um bit para esquerda, esse deslocamneto é definido pela propria rv322i para garantir o alinhamento da memoria.
 
 a segunda parte do bloco de execução é o gerador de endereço de desvio, esse bolco conta cum um somador proprio, como todas as operaçoes de desvios foram colocadas para esse somador é preciso colocar um mux em uma de sus entradas, de todas as intruçoes de desvio, condicionais ou incondicionais, só uma realiza uma operação diferente de pc + imm, que seria  intrução jalr onde faz rs1 + imm, portanto sóemnte quando for essa intrução um das entradas do somador deve ser trocada para o valor de pc para o registrador 1. 
 
 
-alem de determinar o endereço para qual sera desviado, esse bloco tambem ´utilizado para determinar se deve ou não realizar o desvio, princiapalmete para os desvios incondicionais, onde esse bloco utiliza o valor da saida zerro da ULA junto com sisnais de controle do CU, para determinar em cada uma das quatro situaçoes, (salto condiconal condição verdaderria, salto coniconal condição falsa, salto incondicioanl relativo ao pc, salto incondicional relativo ao rs1) se deve saltar ou não.
+alem de determinar o endereço para qual sera desviado, esse bloco tambem ´utilizado para determinar se deve ou não realizar o desvio, princiapalmete para os desvios incondicionais, onde esse bloco utiliza o valor da saida zerro da ULA junto com sisnais de controle do \acs{CU}, para determinar em cada uma das quatro situaçoes, (salto condiconal condição verdaderria, salto coniconal condição falsa, salto incondicioanl relativo ao pc, salto incondicional relativo ao rs1) se deve saltar ou não.
 
 
 
-para validar o funcionamento foi realizado um testbench contendo 34 teste, testando todas as operaçoes da ALU, com as diferentes entradas possiveis, e testado os 4 diferentes saltos posiveis, os teste foam ralizados de forma automatica e todos passaram na validação.
+para validar o funcionamento foi realizado um testbench contendo 34 teste, testando todas as operaçoes da \acs{ALU}, com as diferentes entradas possiveis, e testado os 4 diferentes saltos posiveis, os teste foam ralizados de forma automatica e todos passaram na validação.
 
 \section{Memoria de dados}
 \label{sec:memoria_dados}
@@ -348,15 +352,15 @@ para validar o funcionamento foi realizado um testbench contendo 34 teste, testa
 O módulo de memória de dados (\texttt{data\_memory}) possui uma entrada para o sinal de relógio (\texttt{clk}), uma entrada para habilitar a escrita (\texttt{mem\_write\_i}), um sinal para a largura do acesso (\texttt{mem\_width\_i}, especificando byte de 8 bits, meia-palavra de 16 bits ou palavra de 32 bits), um indicador de extensão de sinal para o valor lido (\texttt{mem\_signed\_i}), além de um barramento para o endereço de byte da leitura ou escrita (\texttt{addr\_i}), um barramento com o dado a ser gravado na memória (\texttt{data\_i}) e por fim 4 barramentos de 32 bits para mapeamento de entrada  (\texttt{io\_in0\_i} a \texttt{io\_in3\_i}).
 
 
-O módulo fornece uma única saída para o \textit{datapath}, \texttt{data\_o}, contendo o valor lido devidamente alinhado e estendido para 32~bits. Adicionalmente, quatro saída de 32 bits mapeada em memória (\texttt{io_out0\_o} a \texttt{io\_out3\_o}).
+O módulo fornece uma única saída para o \textit{datapath}, \texttt{data\_o}, contendo o valor lido devidamente alinhado e estendido para 32~bits. Adicionalmente, quatro saída de 32 bits mapeada em memória (\texttt{io\_out0\_o} a \texttt{io\_out3\_o}).
 
-O conteúdo inicial da memória é carregado a partir do arquivo especificado pelo parâmetro \texttt{MEM\_FILE} (cujo valor padrão é \texttt{data.mem}), através da diretiva \texttt{\$readmemh}. Esse arquivo armazena um byte por posição em ordem crescente de endereço, sendo gerado pelo fluxo de compilação a partir das seções de dados do programa (\texttt{.data} e \texttt{.rodata}). A inicialização ocorre exclusivamente durante a configuração do FPGA; o sinal de \textit{reset} do processador reinicia apenas o registrador \textit{Program Counter} (PC), mantendo o conteúdo da memória inalterado.
+O conteúdo inicial da memória é carregado a partir do arquivo especificado pelo parâmetro \texttt{MEM\_FILE} (cujo valor padrão é \texttt{data.mem}), através da diretiva \texttt{\$readmemh}. Esse arquivo armazena um byte por posição em ordem crescente de endereço, sendo gerado pelo fluxo de compilação a partir das seções de dados do programa (\texttt{.data} e \texttt{.rodata}). A inicialização ocorre exclusivamente durante a configuração do \acs{FPGA}; o sinal de \textit{reset} do processador reinicia apenas o registrador \textit{Program Counter} (\acs{PC}), mantendo o conteúdo da memória inalterado.
 
 \section{Armazenamento}
 
 A memória é composta por 1024 palavras de 32~bits, totalizando 4~KiB (definida pelo parâmetro \texttt{MEM\_DEPTH}). Cada palavra agrupa quatro bytes na ordenação \textit{little-endian}, conforme a especificação da arquitetura RISC-V. 
 
-Por tratar-se de um processador monociclo, a leitura deve ocorrer de forma combinacional, disponibilizando o dado no mesmo ciclo de clock em que o endereço é calculado. Uma vez que os blocos de memória dedicada (BRAM) do FPGA operam com leitura síncrona (apresentando latência de um ciclo), optou-se pela implementação da memória em RAM distribuída (LUTRAM), construída a partir das tabelas de busca (LUTs) do dispositivo. 
+Por tratar-se de um processador monociclo, a leitura deve ocorrer de forma combinacional, disponibilizando o dado no mesmo ciclo de clock em que o endereço é calculado. Uma vez que os blocos de memória dedicada (\acs{BRAM}) do \acs{FPGA} operam com leitura síncrona (apresentando latência de um ciclo), optou-se pela implementação da memória em RAM distribuída (LUTRAM), construída a partir das tabelas de busca (\acsp{LUT}) do dispositivo. 
 
 % NOTA (Overleaf, 07/10): "verificar se realmente instanciou BRAM ou FF". Nenhuma BRAM (docs/TIMING.md): a matriz 2-D de bytes virou
 % 32.839 FFs; trocada por vetor 1-D de palavras de 32 bits, virou LUTRAM. A memória de instruções vira ROM em LUTs e o banco de registradores, LUTRAM.
@@ -421,9 +425,9 @@ A suíte completa de 46 testes obteve 100\% de aprovação.
 \section{Escrita}
 \label{sec:escrita}
 
-O bloco de escita no registradores é o bloco responsavel por escolher qual dado deve ser salvo nos registradores se é um valor vindo da memoria ou um valor vindo do ALU, portato ese modulo só precisa das entrdasm o valor vindo da memoria (mem_data_i), a entrada vindo da saida da ALU (alu_result_i) e uma entrada de controle vindo do bloco de controle (mem_to_reg_i), e para saidas bastauma saida com a escolha do resutlado (wb_data_o).
+O bloco de escita no registradores é o bloco responsavel por escolher qual dado deve ser salvo nos registradores se é um valor vindo da memoria ou um valor vindo do \acs{ALU}, portato ese modulo só precisa das entrdasm o valor vindo da memoria (mem\_data\_i), a entrada vindo da saida da \acs{ALU} (alu\_result\_i) e uma entrada de controle vindo do bloco de controle (mem\_to\_reg\_i), e para saidas bastauma saida com a escolha do resutlado (wb\_data\_o).
 
-Quando o valor da entrada mem_to_reg_i estiver 0 a saida sera ovalor do resultado da alu, e quanfo for 1 saira o valro mem_to_reg_i. 
+Quando o valor da entrada mem\_to\_reg\_i estiver 0 a saida sera ovalor do resultado da alu, e quanfo for 1 saira o valro mem\_to\_reg\_i. 
 
 Algumas implemtnaçoe  observadas, como a do \citeonline{exem_hari545543_2026_rv32i}e do \citeonline{exem_calcada2026rvx} utilizan nessa etapa tambem para entrada do valor com contador de programa mais quatro, porem com ofoi adiconado direto na entrada do bloco de execução com o bejtivo de otimizar os seletores não será preciso aqui.
 
@@ -436,7 +440,7 @@ Para validação desse bloco foi elaborado um testebench simple automatizado apl
 \subsection{Registrador}
 \label{sub:registrador}
 
-Para o modulo de registro ficoiu com uma entrada para \textit{clock} (clk), uma entrada parahabilitar a escrita (written_enable_i), um baramenteo de 32 bits com os dados a serem escritos (written_data_i), um abarementeo com 5 bits por padrão com o endereço de escrita (written_add_i), outros dois baramento de 5 bits co mendereço do registro que ddeve ser lido no rs1 e rs2 (rs1_add_i e rs2_add_i) e apra saida doi baramento de 32 bits com os dados lidos (rs1_o e rs2_o).
+Para o modulo de registro ficoiu com uma entrada para \textit{clock} (clk), uma entrada parahabilitar a escrita (written\_enable\_i), um baramenteo de 32 bits com os dados a serem escritos (written\_data\_i), um abarementeo com 5 bits por padrão com o endereço de escrita (written\_add\_i), outros dois baramento de 5 bits co mendereço do registro que ddeve ser lido no rs1 e rs2 (rs1\_add\_i e rs2\_add\_i) e apra saida doi baramento de 32 bits com os dados lidos (rs1\_o e rs2\_o).
 
 Este modulo foi elaborado de form asimpels utilziando a declaração de como array de 31 posiçoes (1:31) ja que o registradr 0 por definição da RV31I deve ser semore 0 sendo imposivel de escrever nele, assim com o bjetivo de simplificar foi gerado apenas 31 valores.
 
@@ -448,7 +452,7 @@ Para fim de garatir foi realizado um pequeno testbench automatico que valida se 
 \label{sub:imm_gen}
 
 
-O gerador de imediato é o bloco capaz de pegar um valor que está no meio da intrução e deixalo formato e com tamanho coreto para execução para o resto do circuito. Para esse gerador é preciso somente entrda da intrução completa com 32 bits (instruction_i), e a saida com 32 bits do valor pronto (imm_o).
+O gerador de imediato é o bloco capaz de pegar um valor que está no meio da intrução e deixalo formato e com tamanho coreto para execução para o resto do circuito. Para esse gerador é preciso somente entrda da intrução completa com 32 bits (instruction\_i), e a saida com 32 bits do valor pronto (imm\_o).
 
 O formato da decodificaçã ode uma intrução varia confome o tipo e variação de ada uma, e para identificar o tipo basta a nalisar o opconde da intrução (7 priemrios bits) e assim codificar ela para o capçar confome especificado pela isa rv32i.
 
@@ -460,7 +464,7 @@ Foi realizado um testbench automatico para este modulo onde os dados são inseri
 A unidade de controle (\textit{control unit}) recebe a instrução completa de 32 bits por meio da entrada \texttt{instruction\_i}. A partir dos campos \textit{opcode}, \textit{func3} e \textit{func7}, o bloco identifica a operação e gera os sinais usados pelas etapas de execução, acesso à memória, escrita no banco de registradores e atualização do contador de programa. A unidade é combinacional e não possui entrada de clock.
 
 
-As portas da unidade e sua relação com os blocos do processador estão descritas na Tabela~\ref{tab:control-unit-ports}. Os prefixos dos nomes das saídas indicam o módulo que recebe cada sinal. Os sinais de largura e extensão de memória usam os tipos definidos em \texttt{mem\_pkg}; os sinais da ALU e dos desvios usam os tipos definidos em \texttt{alu\_pkg} e \texttt{branch\_pkg}.
+As portas da unidade e sua relação com os blocos do processador estão descritas na Tabela~\ref{tab:control-unit-ports}. Os prefixos dos nomes das saídas indicam o módulo que recebe cada sinal. Os sinais de largura e extensão de memória usam os tipos definidos em \texttt{mem\_pkg}; os sinais da \acs{ALU} e dos desvios usam os tipos definidos em \texttt{alu\_pkg} e \texttt{branch\_pkg}.
 
 \begin{table}[!htb]
 \centering
@@ -486,12 +490,12 @@ As portas da unidade e sua relação com os blocos do processador estão descrit
 \end{tabular}
 \end{table}
 
-Por padrão, a unidade seleciona \texttt{OP\_ADD}, mantém os desvios desabilitados, não escreve na memória nem no banco de registradores e seleciona o resultado da ALU para write-back. O seletor de largura de memória assume \texttt{MEM\_WIDTH\_WORD}, e o seletor de extensão assume \texttt{MEM\_UNSIGNED}. O sinal \texttt{search\_pc\_write\_o} permanece ativo. Esses valores também são mantidos para opcodes não suportados.
+Por padrão, a unidade seleciona \texttt{OP\_ADD}, mantém os desvios desabilitados, não escreve na memória nem no banco de registradores e seleciona o resultado da \acs{ALU} para write-back. O seletor de largura de memória assume \texttt{MEM\_WIDTH\_WORD}, e o seletor de extensão assume \texttt{MEM\_UNSIGNED}. O sinal \texttt{search\_pc\_write\_o} permanece ativo. Esses valores também são mantidos para opcodes não suportados.
 
 Nas tabelas de decodificação, os campos \textit{opcode}, \textit{func3} e \textit{func7} mostram a codificação da instrução RV32I. Um traço (--) indica que o campo não é aplicável àquele formato ou não participa da seleção descrita. Salvo quando indicado, as saídas não mencionadas em cada classe mantêm os valores padrão apresentados acima.
 
 \paragraph{Operações da ALU.}
-A Tabela~\ref{tab:control-unit-alu-decode} resume as instruções aritméticas, lógicas e de deslocamento. Em todas elas, a escrita no registrador destino é habilitada. Para instruções do tipo R, a entrada A recebe rs1 e a entrada B recebe rs2. Para instruções do tipo I, A recebe rs1 e B recebe o imediato. O campo \textit{func7} só diferencia as operações indicadas na tabela; para as demais operações, a implementação não usa esse campo na seleção da ALU.
+A Tabela~\ref{tab:control-unit-alu-decode} resume as instruções aritméticas, lógicas e de deslocamento. Em todas elas, a escrita no registrador destino é habilitada. Para instruções do tipo R, a entrada A recebe rs1 e a entrada B recebe rs2. Para instruções do tipo I, A recebe rs1 e B recebe o imediato. O campo \textit{func7} só diferencia as operações indicadas na tabela; para as demais operações, a implementação não usa esse campo na seleção da \acs{ALU}.
 
 \begin{table}[!htb]
 \centering
@@ -528,7 +532,7 @@ SRAI  & \texttt{0010011} & \texttt{101} & \texttt{0100000} & \texttt{OP\_SRA} \\
 Nas linhas em que \textit{func7} aparece como --, esse campo não é verificado pela unidade para selecionar a operação. Em SLLI e nos deslocamentos à direita imediatos, os bits superiores do imediato ocupam a posição correspondente a \textit{func7}; a unidade compara esses bits com os padrões de deslocamento definidos em \texttt{func7\_pkg}.
 
 \paragraph{Acessos à memória.}
-Para loads e stores, a ALU soma rs1 ao imediato, com \texttt{execution\_control\_alu\_b\_o = 01}. A Tabela~\ref{tab:control-unit-memory-decode} apresenta os campos e sinais específicos de cada operação.
+Para loads e stores, a \acs{ALU} soma rs1 ao imediato, com \texttt{execution\_control\_alu\_b\_o = 01}. A Tabela~\ref{tab:control-unit-memory-decode} apresenta os campos e sinais específicos de cada operação.
 
 \begin{table}[!htb]
 \centering
@@ -555,7 +559,7 @@ SW  & \texttt{0100011} & \texttt{010} & -- & \texttt{OP\_ADD} & Word & -- & MemW
 Nas linhas de load, \texttt{RegWrite} corresponde a \texttt{register\_file\_written\_enable\_o} e \texttt{MemToReg} a \texttt{write\_back\_mem\_to\_reg\_o}. Para stores, \texttt{MemWrite} corresponde a \texttt{data\_memory\_mem\_write\_o}; a escrita no banco de registradores permanece desabilitada. O campo \textit{func7} não é usado para decodificar loads ou stores.
 
 \paragraph{Desvios condicionais.}
-Todos os desvios usam rs1 e rs2 nas entradas da ALU e mantêm a escrita em registrador e memória desabilitada. A Tabela~\ref{tab:control-unit-branch-decode} apresenta a seleção da comparação e da condição de desvio.
+Todos os desvios usam rs1 e rs2 nas entradas da \acs{ALU} e mantêm a escrita em registrador e memória desabilitada. A Tabela~\ref{tab:control-unit-branch-decode} apresenta a seleção da comparação e da condição de desvio.
 
 \begin{table}[!htb]
 \centering
@@ -575,10 +579,10 @@ BGEU & \texttt{1100011} & \texttt{111} & -- & \texttt{OP\_SLTU} & \texttt{OP\_BC
 \end{tabular}
 \end{table}
 
-Para as seis instruções, \texttt{execution\_branch\_enable\_o = 1}. A implementação da etapa de execução interpreta \texttt{OP\_BCT} como aceitar quando o bit de condição da ALU é 1 e \texttt{OP\_BCF} como aceitar quando esse bit é 0. No projeto, a saída chamada \texttt{zero\_o} da ALU acompanha o bit menos significativo do resultado; assim, \texttt{OP\_CMP} fornece o resultado da comparação de igualdade e \texttt{OP\_SLT}/\texttt{OP\_SLTU} fornecem os resultados das comparações relacionais.
+Para as seis instruções, \texttt{execution\_branch\_enable\_o = 1}. A implementação da etapa de execução interpreta \texttt{OP\_BCT} como aceitar quando o bit de condição da \acs{ALU} é 1 e \texttt{OP\_BCF} como aceitar quando esse bit é 0. No projeto, a saída chamada \texttt{zero\_o} da \acs{ALU} acompanha o bit menos significativo do resultado; assim, \texttt{OP\_CMP} fornece o resultado da comparação de igualdade e \texttt{OP\_SLT}/\texttt{OP\_SLTU} fornecem os resultados das comparações relacionais.
 
 \paragraph{Saltos e instruções de imediato superior.}
-A Tabela~\ref{tab:control-unit-jump-upper-decode} reúne as instruções que selecionam o PC ou o imediato superior. Para JAL e JALR, o resultado de write-back é PC+4, enquanto o destino do salto é calculado na etapa de execução.
+A Tabela~\ref{tab:control-unit-jump-upper-decode} reúne as instruções que selecionam o \acs{PC} ou o imediato superior. Para JAL e JALR, o resultado de write-back é \acs{PC}+4, enquanto o destino do salto é calculado na etapa de execução.
 
 \begin{table}[!htb]
 \centering
@@ -597,17 +601,17 @@ JALR  & \texttt{1100111} & \texttt{000} & -- & \texttt{OP\_PASS\_B} & -- / PC+4 
 \end{tabular}
 \end{table}
 
-Em LUI, o operando B é o imediato U e a ALU o encaminha diretamente à saída. Em AUIPC, a ALU soma o PC ao imediato U. JAL e JALR habilitam o desvio incondicional e escrevem PC+4 no registrador destino. O campo \textit{func7} não é utilizado por essas instruções; JALR tem \textit{func3}=\texttt{000} na codificação RV32I, embora a implementação atual decodifique JALR pelo \textit{opcode}.
+Em LUI, o operando B é o imediato U e a \acs{ALU} o encaminha diretamente à saída. Em AUIPC, a \acs{ALU} soma o \acs{PC} ao imediato U. JAL e JALR habilitam o desvio incondicional e escrevem \acs{PC}+4 no registrador destino. O campo \textit{func7} não é utilizado por essas instruções; JALR tem \textit{func3}=\texttt{000} na codificação RV32I, embora a implementação atual decodifique JALR pelo \textit{opcode}.
 
 \paragraph{Verificação.}
-O testbench \texttt{tb\_control\_unit} constrói instruções completas e verifica os sinais de controle esperados para operações da ALU, loads, stores, desvios, saltos e instruções do tipo U. As mudanças de instrução são aplicadas na borda de descida do clock de referência, e as saídas combinacionais são verificadas após um pequeno atraso. O clock do testbench organiza a sequência de estímulos; a unidade de controle em si não é sequencial e não recebe clock. Ao todo foram executados 
+O testbench \texttt{tb\_control\_unit} constrói instruções completas e verifica os sinais de controle esperados para operações da \acs{ALU}, loads, stores, desvios, saltos e instruções do tipo U. As mudanças de instrução são aplicadas na borda de descida do clock de referência, e as saídas combinacionais são verificadas após um pequeno atraso. O clock do testbench organiza a sequência de estímulos; a unidade de controle em si não é sequencial e não recebe clock. Ao todo foram executados 
 35 testes todos teste passaram.
 
 
 \subsection{Montagem}
 \label{sub:montagem}
 
-Por fim o bloco de decodificaçã ofica elaborado reunindo os 3 modulso anterios e exposndo as entradas e saida deles com execeção daquelas que ja vem de blocs proprios dentro do proio decoder, como o sinal que abilita escrita no registrador  que vem do CU, portanto por fim de entrda s´oficou os dadso para escrita no registrador, a intrução, e o clock.
+Por fim o bloco de decodificaçã ofica elaborado reunindo os 3 modulso anterios e exposndo as entradas e saida deles com execeção daquelas que ja vem de blocs proprios dentro do proio decoder, como o sinal que abilita escrita no registrador  que vem do \acs{CU}, portanto por fim de entrda s´oficou os dadso para escrita no registrador, a intrução, e o clock.
 
 Por fim foi realizado um utllimo testbench para garantir integração entre os modulos inernos, todoso os teste passaraa. 
 
@@ -617,20 +621,20 @@ Por fim foi realizado um utllimo testbench para garantir integração entre os m
 \label{sec:core}
 
 
-Para a montagem do core nesse processaor foi optado por deixar a memoria de dados dentro do core por facilitar a montagem, ao inves do modelo convencional que fica externamente. Portanto as entradas ficaram somente o clock (clk), sinal de reset para o pc (reset_pc), os 16 bits de entrada para o switch (switch_i), os  cinco bits para os butoes (button_i) e 4 bits do pmod (pmod_row_i), para saida ficou 16 bits do led, 16 bits para controalr os 4 display de sete segmentos, e os quatros bits para o pmod.
+Para a montagem do core nesse processaor foi optado por deixar a memoria de dados dentro do core por facilitar a montagem, ao inves do modelo convencional que fica externamente. Portanto as entradas ficaram somente o clock (clk), sinal de reset para o pc (reset\_pc), os 16 bits de entrada para o switch (switch\_i), os  cinco bits para os butoes (button\_i) e 4 bits do pmod (pmod\_row\_i), para saida ficou 16 bits do led, 16 bits para controalr os 4 display de sete segmentos, e os quatros bits para o pmod.
 
 este modulo tem a função de conectar todos os blocos do processador, diretamente fazendo as interconexoes entre eles.
 
-para validar funcionamento foi elaborado o testbench responsável por validar de forma automatizada e exaustiva o núcleo do processador RISC-V monociclo (RV32I). Utilizando funções auxiliares de codificação (enc_*), o próprio ambiente de simulação monta dinamicamente um programa completo capaz de cobrir todas as 37 instruções base do escopo RV32I, além de cenários de acesso a periféricos via memória (MMIO) e o comportamento diante de instruções inválidas. Essas instruções geradas são escritas diretamente na memória de instrução do dispositivo sob teste (DUT) logo no início da execução, substituindo arquivos de imagem estáticos.
+para validar funcionamento foi elaborado o testbench responsável por validar de forma automatizada e exaustiva o núcleo do processador RISC-V monociclo (RV32I). Utilizando funções auxiliares de codificação (enc\_*), o próprio ambiente de simulação monta dinamicamente um programa completo capaz de cobrir todas as 37 instruções base do escopo RV32I, além de cenários de acesso a periféricos via memória (MMIO) e o comportamento diante de instruções inválidas. Essas instruções geradas são escritas diretamente na memória de instrução do dispositivo sob teste (DUT) logo no início da execução, substituindo arquivos de imagem estáticos.
 
-Durante a simulação, o testbench monitora o Contador de Programa (PC) a cada ciclo de clock e consulta uma tabela de referência estruturada para verificar o efeito esperado de cada instrução executada. Por meio de acessos hierárquicos em SystemVerilog, o ambiente inspeciona diretamente o estado interno do núcleo — como os registradores do banco e as posições da memória de dados — sem modificar o código de hardware original. Cada resultado obtido é rigorosamente comparado com o valor previsto, permitindo validar o fluxo de controle (desvios condicionais e saltos) e as operações aritméticas, lógicas e de carga/armazenamento.
+Durante a simulação, o testbench monitora o Contador de Programa (\acs{PC}) a cada ciclo de clock e consulta uma tabela de referência estruturada para verificar o efeito esperado de cada instrução executada. Por meio de acessos hierárquicos em SystemVerilog, o ambiente inspeciona diretamente o estado interno do núcleo — como os registradores do banco e as posições da memória de dados — sem modificar o código de hardware original. Cada resultado obtido é rigorosamente comparado com o valor previsto, permitindo validar o fluxo de controle (desvios condicionais e saltos) e as operações aritméticas, lógicas e de carga/armazenamento.
 
 Ao término da simulação, o testbench assegura a qualidade da verificação ao confirmar que o programa alcança o comando de parada (halt) e que todas as instruções previstas foram efetivamente rotuladas como executadas, evitando trechos de código mortos. Caso ocorra qualquer divergência entre o comportamento do processador e os valores teóricos esperados, falhas são contabilizadas e reportadas detalhadamente, resultando em um relatório final conclusivo sobre a conformidade arquitetural do projeto.
 
 \section{Top\_core}
 \label{sec:top_core}
 
-com o bejtivo de deixar o core masi simples e modular foi elaborado o top_core um modulo especifico par integrar o core a placa de desenvolviemtno, ligando nele a cenexão ao mapeamentode memmoria, as entradas e saidas desse modulo depende exclusivamente do arquivo de contrain utilizado.
+com o bejtivo de deixar o core masi simples e modular foi elaborado o top\_core um modulo especifico par integrar o core a placa de desenvolviemtno, ligando nele a cenexão ao mapeamentode memmoria, as entradas e saidas desse modulo depende exclusivamente do arquivo de contrain utilizado.
 
 Para esse meu projeto utilizarei de perifericos de entrada, 16 shitchs, os 5 botoes, e 6 conectores POMD da placa. Para saida sera utilziado os os 16 pinos dos dispaly de sete segmentos, os 16 dos leds, e os 6 restates do POMD. 
 
@@ -640,7 +644,7 @@ Cada disposivio de entrada e saida sera ligado individualmete em um espaço de e
 \label{sec:programa-teste}
 
 Como a memória de instruções é somente de leitura e tem o seu conteúdo
-carregado na inicialização do FPGA, o programa armazenado nela é conhecido
+carregado na inicialização do \acs{FPGA}, o programa armazenado nela é conhecido
 durante a síntese. A ferramenta de otimização do Vivado aproveita essa
 informação e remove toda a lógica que nenhuma instrução do programa utiliza:
 a decodificação e o caminho de dados de uma instrução ausente são eliminados
@@ -651,7 +655,7 @@ instruções suportadas.
 
 Esse efeito foi observado na prática. Com o programa de demonstração
 original, de apenas cinco instruções, a síntese reduziu o contador de
-programa a 3 flip-flops, e o pior caminho apresentou folga (WNS) de
+programa a 3 flip-flops, e o pior caminho apresentou folga (\acs{WNS}) de
 $-5{,}4$~ns. Com um programa que exercita o conjunto de instruções, o mesmo
 RTL apresentou $-12{,}1$~ns.
 
@@ -710,7 +714,7 @@ de ligação (\texttt{link.ld}) distribui as seções da seguinte forma:
 
 \begin{itemize}
   \item \texttt{.text} (código): memória de instruções, a partir do endereço
-    zero, que é o valor do PC após o \textit{reset};
+    zero, que é o valor do \acs{PC} após o \textit{reset};
   \item \texttt{.rodata} e \texttt{.data} (constantes e variáveis com valor
     inicial): memória de dados, a partir do endereço zero;
   \item \texttt{.bss} (variáveis sem valor inicial): memória de dados, sem
@@ -772,8 +776,8 @@ memória de instruções e se os dados, somados à seção \texttt{.bss}, deixam
 pelo menos 256~bytes livres para a pilha. A opção \texttt{-Install} copia os
 arquivos gerados para a pasta usada pelo projeto do Vivado e guarda uma
 cópia dos anteriores. Cabe notar que o conteúdo da memória de dados só é
-carregado na configuração do FPGA: o \textit{reset} do processador zera
-apenas o PC.
+carregado na configuração do \acs{FPGA}: o \textit{reset} do processador zera
+apenas o \acs{PC}.
 
 \subsection{Programa de autoteste com as 37 instruções}
 
@@ -813,7 +817,7 @@ Antes de ser instalado como programa da placa, o autoteste foi executado na
 simulação do processador completo pelo \textit{testbench}
 \texttt{tb\_program}, que roda o programa até o laço final e confere se o
 valor de retorno é zero. Com esse programa, a síntese passou a medir o
-processador completo: o WNS obtido ($-7{,}6$~ns) ficou equivalente ao do
+processador completo: o \acs{WNS} obtido ($-7{,}6$~ns) ficou equivalente ao do
 \texttt{selftest} ($-7{,}4$~ns), e o autoteste passou a ser a referência
 das medições de \textit{timing} seguintes.
 
