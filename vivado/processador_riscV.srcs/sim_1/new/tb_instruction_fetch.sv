@@ -9,9 +9,9 @@
 // Project Name: processador_riscV
 // Target Devices: Artix-7 Nexys A7-100T
 // Tool Versions: vivado 2025.2
-// Description: Testbench de PC e busca com uma memória auxiliar que devolve uma palavra por endereço.
-// 
-// Dependencies: search, instruction_memory (modelo auxiliar), opcode_pkg
+// Description: Testbench de PC e busca, com a memória real preenchida com uma palavra diferente por endereço.
+//
+// Dependencies: search, instruction_memory, opcode_pkg
 // 
 // Revision:
 // Revision 0.01 - File Created
@@ -25,10 +25,11 @@
  *
  * Valida reset (no início e no meio da execução), avanços sequenciais de PC,
  * carregamento de destino de desvio e congelamento/retomada do PC pelo sinal
- * `pc_write_i`. A memória auxiliar é combinacional como a real e devolve
- * `~endereço`, uma palavra diferente para cada endereço. O search a lê com o
- * próximo PC e registra a palavra junto com o PC; assim, além do PC e de PC+4,
- * o testbench confere que a instrução registrada é sempre a do PC atual
+ * `pc_write_i`. Usa a `instruction_memory` real: logo depois do `$readmemh`
+ * inicial, o testbench grava `~endereço` em cada palavra (por hierarquia, como o
+ * `tb_core`), uma palavra diferente para cada endereço. O search lê a memória
+ * com o próximo PC e registra a palavra junto com o PC; assim, além do PC e de
+ * PC+4, o testbench confere que a instrução registrada é sempre a do PC atual
  * (`instr_o == ~pc_o`).
  *
  * @param clk Clock usado para atualizar o PC e registrar a instrução.
@@ -92,6 +93,13 @@ module tb_instruction_fetch;
     // =========================================================================
     always #5 clk = ~clk;
 
+    // Depois do $readmemh inicial (t = 0) e antes da primeira borda (t = 5),
+    // cada palavra da memória real passa a valer ~endereço.
+    initial begin
+        #1;
+        for (int i = 0; i < MEM_DEPTH; i++) DUT.instr_mem.mem[i] = ~(i << 2);
+    end
+
     // =========================================================================
     // 5. TASK DE COMPARAÇÃO
     // =========================================================================
@@ -104,7 +112,7 @@ module tb_instruction_fetch;
             test_count++;
             #1; // Pequeno delay após o clock para estabilização dos sinais
             
-            // A instrução entregue tem que ser a do PC atual (palavra ~PC no modelo).
+            // A instrução entregue tem que ser a do PC atual (palavra ~PC na memória).
             if ((pc_o === expected_pc_o) && (pc_next === expected_pc_next) &&
                 (instr_o === ~expected_pc_o)) begin
                 $display("[PASS] Teste %0d: %-32s | PC: 0x%08h | PC_NEXT: 0x%08h | INSTR: 0x%08h",
@@ -222,26 +230,4 @@ module tb_instruction_fetch;
         $finish;
     end
 
-endmodule
-
-/**
- * @brief Modelo auxiliar de memória usado exclusivamente por tb_instruction_fetch.
- *
- * Substitui a memória real durante este teste. Como a real, é combinacional. A
- * palavra de cada endereço é `~addr_i`, diferente para cada endereço, para o
- * testbench conferir que a instrução registrada pelo search é a do PC atual.
- * O parâmetro MEM_DEPTH é mantido para compatibilidade com a instância da
- * etapa de busca.
- *
- * @param MEM_DEPTH Profundidade nominal da memória no módulo search.
- * @param addr_i Endereço da próxima instrução, vindo do search.
- * @retval instr_o Palavra do endereço: `~addr_i`.
- */
-module instruction_memory #(
-    parameter int MEM_DEPTH = 1024
-)(
-    input  logic [31:0] addr_i,
-    output logic [31:0] instr_o
-);
-    assign instr_o = ~addr_i;
 endmodule

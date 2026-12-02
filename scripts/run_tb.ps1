@@ -49,8 +49,7 @@ $Tests = [ordered]@{
     tb_data_memory       = Src $Sim   tb_data_memory       @('data_memory')
     tb_decoder           = Src $Sim   tb_decoder           @('register_file', 'imm_gen', 'control_unit', 'decoder')
     tb_execution         = Src $Sim   tb_execution         @('alu', 'execution')
-    # tb_instruction_fetch define seu proprio modelo de instruction_memory.
-    tb_instruction_fetch = Src $Sim   tb_instruction_fetch @('search')
+    tb_instruction_fetch = Src $Sim   tb_instruction_fetch @('instruction_memory', 'search')
     tb_register_file     = Src $Sim   tb_register_file     @('register_file')
     tb_write_back        = Src $Sim   tb_write_back        @('write_back')
     # Programa C (software/apps/selftest) compilado com riscv-gcc e executado no core.
