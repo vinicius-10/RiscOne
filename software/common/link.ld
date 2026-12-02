@@ -7,11 +7,11 @@
  *   DMEM: data_memory, RAM de dados (loads/stores, pilha).
  * Por isso .rodata (constantes, tabelas de switch, strings) vai para a DMEM,
  * nao para junto do codigo. Como as duas regioes se sobrepoem em endereco,
- * o link usa --no-check-sections (ver scripts/build_sw.ps1).
+ * o link usa --no-check-sections (ver software/build_sw.ps1).
  *
  * Tamanhos: IMEM 4 KiB (INSTR_MEM_DEPTH = 1024 palavras) e DMEM 1 KiB
  * (DATA_MEM_DEPTH = 256 palavras). Se mudar os parametros no core, ajuste
- * LENGTH abaixo e os tamanhos no scripts/build_sw.ps1.
+ * LENGTH abaixo e os tamanhos no software/build_sw.ps1.
  */
 OUTPUT_ARCH(riscv)
 ENTRY(_start)

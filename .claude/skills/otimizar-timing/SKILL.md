@@ -36,7 +36,7 @@ Avisos de methodology esperados neste projeto (não são o gargalo): `TIMING-18`
 - `-App placa` mede o que vai de fato para a placa (`.mem` de `sources_1/imports/new`). Use quando o objetivo for fechar timing de um programa específico.
 - Uma "melhora" que só aparece trocando de programa não é melhora de RTL.
 
-O script não usa nem altera o `.xpr`. Os runs da GUI (`processador_riscV.runs/`) podem ser lidos, mas os números de referência vêm do `synth.ps1` (mesmo fluxo sempre).
+O script não usa nem altera o `.xpr`. Os runs da GUI (`vivado/processador_riscV.runs/`) podem ser lidos, mas os números de referência vêm do `synth.ps1` (mesmo fluxo sempre).
 
 ## Ciclo de trabalho
 
@@ -79,7 +79,7 @@ Caminho típico de um monociclo (todos combinacionais em série num ciclo):
 - Área pós-síntese é praticamente determinística para o mesmo RTL; diferenças pequenas (dezenas de LUTs) podem ser ruído do otimizador.
 - Timing pós-roteamento varia com o placement: diferenças de WNS abaixo de ~0,5 ns não provam nada (medido em 03/11/2026: dois netlists com 2 LUTs de diferença deram 0,47 ns de diferença). Rodar de novo a mesma entrada dá o mesmo resultado (o fluxo é determinístico), então não serve como teste de ruído; compare o número de níveis e o atraso de lógica do caminho.
 - **Compare as famílias, não só o WNS.** Quando as famílias estão empatadas, uma mudança que encurta uma delas não move o WNS. Exemplo de 21/11/2026: o x0 físico deu o mesmo WNS no fluxo padrão, mas melhorou todas as famílias no esforço máximo e foi o que permitiu o comparador novo render. Leia o `familias.txt` dos dois fluxos (padrão e `-MaxEffort`).
-- **Protótipo fora do repositório:** para ranquear várias ideias sem mexer no projeto, copie `scripts/`, `sw/` e `processador_riscV.srcs/` para uma pasta de rascunho e rode o `synth.ps1` da cópia (ele usa a pasta pai do script como raiz). Vários runs em paralelo cabem na máquina (~2 GB cada).
+- **Protótipo fora do repositório:** para ranquear várias ideias sem mexer no projeto, copie `scripts/`, `software/` e `vivado/processador_riscV.srcs/` para uma pasta de rascunho (mantendo a subpasta `vivado/`) e rode o `synth.ps1` da cópia (ele usa a pasta pai do script como raiz). Vários runs em paralelo cabem na máquina (~2 GB cada).
 - **Decodificação em série:** um seletor que vem do `control_unit` (ex.: `alu_control`) tem 2–3 níveis de LUT. Se ele configurar algo *antes* de uma cadeia de carry, entra em série com ela. Prefira bits da própria instrução (`funct3`) para configurar e deixe os sinais decodificados para o fim do caminho.
 - WHS (hold) negativo pós-roteamento é problema real; pós-síntese pode ser ignorado.
 - Latches inferidos (`Synth 8-327`) são bug de RTL combinacional (atribuição faltando em algum ramo): sempre relatar ao usuário.

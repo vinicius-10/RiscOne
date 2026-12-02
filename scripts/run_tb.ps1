@@ -7,7 +7,7 @@
     .\scripts\run_tb.ps1 tb_alu tb_decoder
     .\scripts\run_tb.ps1 -List
     .\scripts\run_tb.ps1 tb_alu -ShowLog # mostra a saida completa da simulacao
-    .\scripts\run_tb.ps1 tb_program -App meu_prog   # roda sw/apps/meu_prog no tb_program
+    .\scripts\run_tb.ps1 tb_program -App meu_prog   # roda software/apps/meu_prog no tb_program
 
 .NOTES
     Saida de cada testbench em build/sim/<tb>/ (ignorado pelo git).
@@ -18,18 +18,18 @@ param(
     [string[]]$Testbench,
     [switch]$List,
     [switch]$ShowLog,
-    [string]$App = 'selftest',   # programa de sw/apps usado pelo tb_program
+    [string]$App = 'selftest',   # programa de software/apps usado pelo tb_program
     [int]$TimeoutSec = 120,
     [string]$VivadoBin = $(if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { 'D:\ProgramFiles\AMDVitis\2025.2\Vivado\bin' })
 )
 
 $ErrorActionPreference = 'Stop'
 $Root  = Split-Path -Parent $PSScriptRoot
-$Rtl   = Join-Path $Root 'processador_riscV.srcs\sources_1\new'
-$Sim   = Join-Path $Root 'processador_riscV.srcs\sim_1\new'
+$Rtl   = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\new'
+$Sim   = Join-Path $Root 'vivado\processador_riscV.srcs\sim_1\new'
 $Build = Join-Path $Root 'build\sim'
 # Imagens de memoria referenciadas pelo .xpr (sintese e simulacao).
-$MemDir = Join-Path $Root 'processador_riscV.srcs\sources_1\imports\new'
+$MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
 
 $Pkgs = @('opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg') |
     ForEach-Object { Join-Path $Rtl "$_.sv" }
@@ -53,13 +53,13 @@ $Tests = [ordered]@{
     tb_instruction_fetch = Src $Sim   tb_instruction_fetch @('search')
     tb_register_file     = Src $Sim   tb_register_file     @('register_file')
     tb_write_back        = Src $Sim   tb_write_back        @('write_back')
-    # Programa C (sw/apps/selftest) compilado com riscv-gcc e executado no core.
+    # Programa C (software/apps/selftest) compilado com riscv-gcc e executado no core.
     tb_program           = Src $Sim   tb_program           @('alu', 'control_unit', 'imm_gen', 'register_file',
                                                              'decoder', 'execution', 'instruction_memory',
                                                              'search', 'data_memory', 'write_back', 'core')
 }
 
-# Testbenches que usam um programa compilado (scripts/build_sw.ps1) em vez dos
+# Testbenches que usam um programa compilado (software/build_sw.ps1) em vez dos
 # .mem de sources_1/imports/new. O programa e recompilado antes de simular.
 $Programs = @{
     tb_program = $App
@@ -107,11 +107,11 @@ foreach ($tb in $Testbench) {
     if ($Programs.Contains($tb)) {
         $app = $Programs[$tb]
         $log = Join-Path $dir 'build_sw.txt'
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_sw.ps1') $app *> $log
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'software\build_sw.ps1') $app *> $log
         if ($LASTEXITCODE -ne 0) {
             $status = 'BUILD'; $detail = @{ Text = (Get-Content $log -Raw); Log = $log }
         } else {
-            Copy-Item (Join-Path $Root "build\sw\$app\*.mem") $dir
+            Copy-Item (Join-Path $Root "software\build\$app\*.mem") $dir
         }
     } else {
         Copy-Item (Join-Path $MemDir '*.mem') $dir

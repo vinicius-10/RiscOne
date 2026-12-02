@@ -36,7 +36,7 @@ param(
     # Programa carregado nas memorias. A sintese otimiza o core PARA ESSE PROGRAMA (a IMEM e
     # uma ROM conhecida): programa pequeno => logica nao usada e removida e o resultado nao
     # representa o processador. 'placa' = .mem de sources_1/imports/new (o que vai para a placa);
-    # outro nome = sw/apps/<nome> compilado com build_sw.ps1.
+    # outro nome = software/apps/<nome> compilado com build_sw.ps1.
     [string]$App = 'selftest',
     [string]$Part = 'xc7a100tcsg324-1',
     [string]$Top = 'top_core',
@@ -46,9 +46,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root   = Split-Path -Parent $PSScriptRoot
-$Rtl    = Join-Path $Root 'processador_riscV.srcs\sources_1\new'
-$MemDir = Join-Path $Root 'processador_riscV.srcs\sources_1\imports\new'
-$Xdc    = Join-Path $Root 'processador_riscV.srcs\constrs_1\imports\constraints\Nexys-A7-100T-Master.xdc'
+$Rtl    = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\new'
+$MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
+$Xdc    = Join-Path $Root 'vivado\processador_riscV.srcs\constrs_1\imports\constraints\Nexys-A7-100T-Master.xdc'
 $Base   = Join-Path $Root 'build\synth'
 $Hist   = Join-Path $Base 'historico.csv'
 
@@ -77,9 +77,9 @@ Get-ChildItem $Out -Force | Remove-Item -Recurse -Force
 if ($App -eq 'placa') {
     Copy-Item (Join-Path $MemDir '*.mem') $Out
 } else {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_sw.ps1') $App *> (Join-Path $Out 'build_sw.txt')
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'software\build_sw.ps1') $App *> (Join-Path $Out 'build_sw.txt')
     if ($LASTEXITCODE -ne 0) { Write-Error "build_sw.ps1 $App falhou (ver $(Join-Path $Out 'build_sw.txt'))" }
-    Copy-Item (Join-Path $Root "build\sw\$App\*.mem") $Out
+    Copy-Item (Join-Path $Root "software\build\$App\*.mem") $Out
 }
 Set-Content -Path (Join-Path $Out 'app.txt') -Value $App -Encoding ascii
 

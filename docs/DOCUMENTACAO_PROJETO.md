@@ -6,7 +6,7 @@ Este documento consolida os requisitos funcionais, a arquitetura, as decisões o
 
 - **Objetivo:** processador didático RV32I, monociclo, implementado em SystemVerilog.
 - **Placa configurada:** Digilent Nexys A7-100T, FPGA Artix-7 `xc7a100tcsg324-1`.
-- **Projeto Vivado:** `processador_riscV.xpr`, Vivado 2025.2; top de hardware `top_core`.
+- **Projeto Vivado:** `vivado/processador_riscV.xpr`, Vivado 2025.2; top de hardware `top_core`.
 - **Largura de dados/endereço:** 32 bits (parâmetro `XLEN`).
 - **Clock:** estado sequencial atualizado na borda de subida.
 - **Idioma predominante dos comentários/documentos:** português.
@@ -149,28 +149,30 @@ Estas são decisões que podem ser observadas na implementação atual; não há
 ## 5. Organização dos arquivos
 
 ```text
-processador_riscV.xpr
 README.md
 CLAUDE.md                # guia para o Claude Code
 docs/
 ├── ESPEC_RV32I.md       # spec RV32I alinhada ao RTL (controle, interfaces, ligações)
 └── DOCUMENTACAO_PROJETO.md # requisitos, decisões, validação e questões em aberto
 scripts/run_tb.ps1       # roda os testbenches no xsim
-scripts/build_sw.ps1     # compila sw/apps/<app> com riscv-gcc -> program_bytes.mem / data.mem
-sw/
+software/
+├── build_sw.ps1        # compila apps/<app> com riscv-gcc -> program_bytes.mem / data.mem
 ├── common/             # crt0.S, link.ld, mmio.h, libc_min.c
-└── apps/               # selftest (autoteste em C, roda no tb_program), leds (demo da placa)
-processador_riscV.srcs/
-├── sources_1/new/       # RTL SystemVerilog e packages
-├── sources_1/imports/new/ # cópias importadas das imagens de memória
-├── sim_1/new/           # todos os testbenches
-└── constrs_1/imports/constraints/
-    └── Nexys-A7-100T-Master.xdc
-processador_riscV.runs/  # scripts e resultados gerados pelo Vivado
-processador_riscV.sim/   # artefatos gerados de simulação
-processador_riscV.cache/ # cache gerado pelo Vivado
-processador_riscV.hw/    # estado/artefatos do hardware do Vivado
-processador_riscV.ip_user_files/ # arquivos auxiliares de IP/Vivado
+├── apps/               # selftest (autoteste em C, roda no tb_program), leds (demo da placa)
+└── build/              # saída da compilação, por app (ignorada pelo git)
+vivado/                  # projeto do Vivado (manter o .xpr e as pastas juntos, com estes nomes)
+├── processador_riscV.xpr
+├── processador_riscV.srcs/
+│   ├── sources_1/new/   # RTL SystemVerilog e packages
+│   ├── sources_1/imports/new/ # cópias importadas das imagens de memória
+│   ├── sim_1/new/       # todos os testbenches
+│   └── constrs_1/imports/constraints/
+│       └── Nexys-A7-100T-Master.xdc
+├── processador_riscV.runs/  # scripts e resultados gerados pelo Vivado
+├── processador_riscV.sim/   # artefatos gerados de simulação
+├── processador_riscV.cache/ # cache gerado pelo Vivado
+├── processador_riscV.hw/    # estado/artefatos do hardware do Vivado
+└── processador_riscV.ip_user_files/ # arquivos auxiliares de IP/Vivado
 ```
 
 Arquivos RTL principais em `sources_1/new/`: `top_core.sv`, `core.sv`, `search.sv`, `instruction_memory.sv`, `decoder.sv`, `control_unit.sv`, `register_file.sv`, `imm_gen.sv`, `execution.sv`, `alu.sv`, `data_memory.sv`, `write_back.sv` e packages `alu_pkg.sv`, `branch_pkg.sv`, `func3_pkg.sv`, `func7_pkg.sv`, `mem_pkg.sv`, `opcode_pkg.sv`.

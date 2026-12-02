@@ -6,7 +6,7 @@
 *.ip_user_files/
 *.gen/
 .Xil/
-*.srcs/utils_1/
+**/*.srcs/utils_1/
 
 # Logs, journals e relatorios
 *.log

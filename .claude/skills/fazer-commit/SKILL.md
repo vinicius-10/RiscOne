@@ -61,7 +61,7 @@ Um commit = uma mudança lógica que faz sentido sozinha e passa nos testes.
 
 ## Nunca colocar no commit (sem pedido explícito)
 
-- `processador_riscV.xpr`: gerenciado pelo usuário na GUI. Se estiver modificado, pergunte se entra (e em qual commit) em vez de decidir.
+- `vivado/processador_riscV.xpr`: gerenciado pelo usuário na GUI. Se estiver modificado, pergunte se entra (e em qual commit) em vez de decidir.
 - Saídas do Vivado e do build (`.runs`, `.sim`, `.cache`, `.hw`, `.ip_user_files`, `build/`) — já estão no `.gitignore`; se aparecerem, avise.
 - `sources_1/imports/new/*.mem`: só entram quando o usuário rodou `build_sw.ps1 -Install` de propósito.
 - Arquivos não rastreados que você não criou (ex.: `schematic.sch`), locks do Excel (`~$*`), `.env`/credenciais: liste e pergunte.
@@ -71,7 +71,7 @@ Um commit = uma mudança lógica que faz sentido sozinha e passa nos testes.
 1. **Regras e histórico:** `git log --oneline -10` (manter o estilo dos commits recentes) e `git branch --show-current`. Se estiver na `main`, pergunte se deve criar uma branch antes.
 2. **Ver as mudanças:** `git status --short`, `git diff --stat`, `git diff` (e `git diff --staged` se já houver algo no índice). Sem mudanças → avise e pare; nunca faça commit vazio.
 3. **Planejar os commits:** agrupe os arquivos por mudança lógica (seção acima) e defina tipo, escopo e resumo de cada um.
-4. **Testes (portão):** se algum commit inclui `sources_1/new/` ou `sim_1/new/`, rode `powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1` (via PowerShell, não Git Bash). Se `sw/` mudou, rode também `run_tb.ps1 tb_program -App <app>` para os apps afetados. Falhou → não faça commit; mostre o erro e pergunte. Falha de ambiente (ex.: "arquivo sendo usado por outro processo" no `xsim.dir`) → rode o testbench de novo antes de concluir que falhou. Commits só de docs/skills/scripts não exigem testes.
+4. **Testes (portão):** se algum commit inclui `sources_1/new/` ou `sim_1/new/`, rode `powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1` (via PowerShell, não Git Bash). Se `software/` mudou, rode também `run_tb.ps1 tb_program -App <app>` para os apps afetados. Falhou → não faça commit; mostre o erro e pergunte. Falha de ambiente (ex.: "arquivo sendo usado por outro processo" no `xsim.dir`) → rode o testbench de novo antes de concluir que falhou. Commits só de docs/skills/scripts não exigem testes.
 5. **Stage e commit, um por vez:**
    ```bash
    git add -- caminho/arquivo1 caminho/arquivo2

@@ -4,7 +4,7 @@
 
 - **Tipo:** implementação didática de um processador RISC-V RV32I monociclo em SystemVerilog.
 - **Placa-alvo:** Digilent Nexys A7-100T, FPGA Artix-7 `xc7a100tcsg324-1`.
-- **Ferramenta do projeto:** Vivado 2025.2 (`processador_riscV.xpr`).
+- **Ferramenta do projeto:** Vivado 2025.2 (`vivado/processador_riscV.xpr`).
 - **Top de implementação:** `top_core`.
 - **Idioma predominante dos comentários:** português.
 
@@ -77,14 +77,14 @@ O core tem 4 saídas e 4 entradas genéricas de 32 bits (`io_out0_o` … `io_out
 | `0x4000_0018` | `io_in2` | — | Linhas PMOD `[3:0]` |
 | `0x4000_001C` | `io_in3` | — | livre (lê 0) |
 
-As saídas MMIO são inicializadas em zero no bloco `initial`; entradas vêm diretamente dos pinos. Os arquivos de memória são carregados por `$readmemh` e ficam somente em `processador_riscV.srcs/sources_1/imports/new/` (cópia referenciada pelo projeto Vivado).
+As saídas MMIO são inicializadas em zero no bloco `initial`; entradas vêm diretamente dos pinos. Os arquivos de memória são carregados por `$readmemh` e ficam somente em `vivado/processador_riscV.srcs/sources_1/imports/new/` (cópia referenciada pelo projeto Vivado).
 
 ## Organização dos arquivos
 
-- `processador_riscV.srcs/sources_1/new/`: RTL SystemVerilog e packages (`alu_pkg`, `branch_pkg`, `func3_pkg`, `func7_pkg`, `mem_pkg`, `opcode_pkg`).
-- `processador_riscV.srcs/sim_1/new/`: testbenches de ALU, controle, memória, decoder, execução, busca, banco de registradores, write-back, sistema (`tb_core`) e programa C (`tb_program`).
-- `processador_riscV.srcs/constrs_1/imports/constraints/Nexys-A7-100T-Master.xdc`: constraints da placa.
-- `processador_riscV.runs/`: scripts e artefatos gerados de síntese/implementação. São saídas do Vivado, não a fonte principal do comportamento.
+- `vivado/processador_riscV.srcs/sources_1/new/`: RTL SystemVerilog e packages (`alu_pkg`, `branch_pkg`, `func3_pkg`, `func7_pkg`, `mem_pkg`, `opcode_pkg`).
+- `vivado/processador_riscV.srcs/sim_1/new/`: testbenches de ALU, controle, memória, decoder, execução, busca, banco de registradores, write-back, sistema (`tb_core`) e programa C (`tb_program`).
+- `vivado/processador_riscV.srcs/constrs_1/imports/constraints/Nexys-A7-100T-Master.xdc`: constraints da placa.
+- `vivado/processador_riscV.runs/`: scripts e artefatos gerados de síntese/implementação. São saídas do Vivado, não a fonte principal do comportamento.
 - `control_unit.tex` e `Texto_colado_corrigido.tex`: documentos LaTeX relacionados ao projeto; a descrição funcional principal também está nos comentários dos módulos RTL.
 
 ## Testes e evidência disponível
@@ -102,7 +102,7 @@ Há testbenches separados para os principais blocos (`tb_alu`, `tb_control_unit`
 
 ## Referência rápida para agentes de LLM
 
-- Fonte de verdade funcional: `processador_riscV.srcs/sources_1/new/*.sv`.
+- Fonte de verdade funcional: `vivado/processador_riscV.srcs/sources_1/new/*.sv`.
 - Começar leitura em: `top_core.sv` → `core.sv` → módulos do datapath.
 - ISA-alvo: subconjunto descrito acima, em execução monociclo.
 - Board/top configurados: Nexys A7-100T / `top_core`.

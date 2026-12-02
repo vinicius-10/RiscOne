@@ -17,7 +17,7 @@ O TCC fica em `tcc/` (raiz `tcc/main.tex`, capítulos em `tcc/capitulos/`, sigla
 
 Todo nome de sinal, número, contagem de testes ou comportamento descrito no texto precisa ser conferido em, nesta ordem:
 
-1. **RTL** (`processador_riscV.srcs/sources_1/new/*.sv`) e testbenches (`processador_riscV.srcs/sim_1/new/`): portas, nomes, comportamento. Rode `scripts/run_tb.ps1 <tb>` se precisar da contagem atual de testes.
+1. **RTL** (`vivado/processador_riscV.srcs/sources_1/new/*.sv`) e testbenches (`vivado/processador_riscV.srcs/sim_1/new/`): portas, nomes, comportamento. Rode `scripts/run_tb.ps1 <tb>` se precisar da contagem atual de testes.
 2. `docs/ESPEC_RV32I.md`: codificações, sinais de controle, mapa de memória/MMIO.
 3. `docs/TIMING.md`: WNS, Fmax, LUTs/FFs, caminho crítico de cada etapa. Números de timing só vêm daqui ou de `build/synth/`.
 4. `docs/DOCUMENTACAO_PROJETO.md`: decisões e escopo (§8: sem traps, ECALL/EBREAK/FENCE são NOPs).

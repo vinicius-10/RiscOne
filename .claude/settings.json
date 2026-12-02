@@ -2,7 +2,7 @@
   "permissions": {
     "allow": [
       "PowerShell(powershell -ExecutionPolicy Bypass -File .\\scripts\\run_tb.ps1 *)",
-      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\vivado\\projects\\processador_riscV\\scripts\\run_tb.ps1 *)",
+      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\tcc\\processador_riscV\\scripts\\run_tb.ps1 *)",
       "PowerShell(.\\scripts\\run_tb.ps1 *)",
       "PowerShell(& \"D:\\ProgramFiles\\AMDVitis\\2025.2\\Vivado\\bin\\xvlog.bat\" *)",
       "PowerShell(& \"D:\\ProgramFiles\\AMDVitis\\2025.2\\Vivado\\bin\\xelab.bat\" *)",
@@ -15,13 +15,13 @@
       "Bash(/d/ProgramFiles/AMDVitis/2025.2/Vivado/bin/xsim.bat *)",
       "Bash(powershell -ExecutionPolicy Bypass -File ./scripts/run_tb.ps1 *)",
       "PowerShell(powershell -ExecutionPolicy Bypass -File .\\scripts\\run_tb.ps1)",
-      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\vivado\\projects\\processador_riscV\\scripts\\run_tb.ps1)",
-      "PowerShell(powershell -ExecutionPolicy Bypass -File .\\scripts\\build_sw.ps1 selftest)",
-      "PowerShell(powershell -ExecutionPolicy Bypass -File .\\scripts\\build_sw.ps1 leds)",
+      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\tcc\\processador_riscV\\scripts\\run_tb.ps1)",
+      "PowerShell(powershell -ExecutionPolicy Bypass -File .\\software\\build_sw.ps1 selftest)",
+      "PowerShell(powershell -ExecutionPolicy Bypass -File .\\software\\build_sw.ps1 leds)",
       "PowerShell(powershell -ExecutionPolicy Bypass -File .\\scripts\\synth.ps1)",
       "PowerShell(powershell -ExecutionPolicy Bypass -File .\\scripts\\synth.ps1 *)",
-      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\vivado\\projects\\processador_riscV\\scripts\\synth.ps1)",
-      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\vivado\\projects\\processador_riscV\\scripts\\synth.ps1 *)"
+      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\tcc\\processador_riscV\\scripts\\synth.ps1)",
+      "PowerShell(powershell -ExecutionPolicy Bypass -File D:\\valuc\\tcc\\processador_riscV\\scripts\\synth.ps1 *)"
     ]
   }
 }

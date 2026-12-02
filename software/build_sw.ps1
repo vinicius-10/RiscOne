@@ -1,19 +1,19 @@
 <#
 .SYNOPSIS
-    Compila um programa C/assembly de sw/apps/<app> com o riscv-none-elf-gcc e gera
+    Compila um programa C/assembly de software/apps/<app> com o riscv-none-elf-gcc e gera
     program_bytes.mem (instrucoes) e data.mem (dados) no formato do $readmemh do core.
 
 .EXAMPLE
-    .\scripts\build_sw.ps1 selftest            # gera build/sw/selftest/*.mem
-    .\scripts\build_sw.ps1 leds -Install       # tambem copia para sources_1/imports/new (sintese/GUI)
-    .\scripts\build_sw.ps1 -List
+    .\software\build_sw.ps1 selftest            # gera software/build/selftest/*.mem
+    .\software\build_sw.ps1 leds -Install       # tambem copia para sources_1/imports/new (sintese/GUI)
+    .\software\build_sw.ps1 -List
 
 .NOTES
-    Saida em build/sw/<app>/ (ignorado pelo git):
+    Saida em software/build/<app>/ (ignorado pelo git):
       <app>.elf, <app>.map, <app>.lst (disassembly), program_bytes.mem, data.mem
     program_bytes.mem: uma palavra de 32 bits por linha (+ comentario com a instrucao).
     data.mem: um byte por token, em ordem de endereco (byte do endereco 0 primeiro).
-    -Install guarda os .mem atuais em build/sw/_backup/<data-hora>/ antes de sobrescrever.
+    -Install guarda os .mem atuais em software/build/_backup/<data-hora>/ antes de sobrescrever.
 #>
 param(
     [Parameter(Position = 0)]
@@ -26,9 +26,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root   = Split-Path -Parent $PSScriptRoot
-$Common = Join-Path $Root 'sw\common'
-$Apps   = Join-Path $Root 'sw\apps'
-$MemDir = Join-Path $Root 'processador_riscV.srcs\sources_1\imports\new'
+$Common = Join-Path $PSScriptRoot 'common'
+$Apps   = Join-Path $PSScriptRoot 'apps'
+$MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
 # Tamanho das memorias (INSTR_MEM_DEPTH = 1024 e DATA_MEM_DEPTH = 256 palavras no
 # core). Manter igual ao link.ld.
 $ImemBytes = 4096
@@ -37,7 +37,7 @@ $StackMargin = 256
 
 if ($List -or -not $App) {
     Get-ChildItem $Apps -Directory | ForEach-Object Name
-    if (-not $List) { Write-Error 'Informe o programa (pasta em sw/apps).' }
+    if (-not $List) { Write-Error 'Informe o programa (pasta em software/apps).' }
     exit 0
 }
 
@@ -50,7 +50,7 @@ $objdump = Join-Path $GccBin 'riscv-none-elf-objdump.exe'
 $nm      = Join-Path $GccBin 'riscv-none-elf-nm.exe'
 if (-not (Test-Path $gcc)) { Write-Error "riscv-none-elf-gcc nao encontrado em $GccBin (ajuste -GccBin ou `$env:RISCV_GCC_BIN)" }
 
-$Out = Join-Path $Root "build\sw\$App"
+$Out = Join-Path $PSScriptRoot "build\$App"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $elf = Join-Path $Out "$App.elf"
 
@@ -117,7 +117,7 @@ if ($bssEnd -gt $DmemBytes - $StackMargin) {
 $pad = (4 - $text.Length % 4) % 4
 if ($pad) { $text = $text + (New-Object byte[] $pad) }
 $imem = New-Object System.Collections.Generic.List[string]
-$imem.Add("// $App - gerado por scripts/build_sw.ps1 (nao editar a mao)")
+$imem.Add("// $App - gerado por software/build_sw.ps1 (nao editar a mao)")
 for ($i = 0; $i -lt $text.Length; $i += 4) {
     $w = [BitConverter]::ToUInt32($text, $i)
     $c = if ($asm.ContainsKey([uint32]$i)) { $asm[[uint32]$i] } else { '' }
@@ -129,7 +129,7 @@ $pad = (4 - $data.Length % 4) % 4
 if ($pad) { $data = $data + (New-Object byte[] $pad) }
 if ($data.Length -eq 0) { $data = New-Object byte[] 4 }   # $readmemh reclama de arquivo vazio
 $dmem = New-Object System.Collections.Generic.List[string]
-$dmem.Add("// $App - gerado por scripts/build_sw.ps1 (nao editar a mao)")
+$dmem.Add("// $App - gerado por software/build_sw.ps1 (nao editar a mao)")
 for ($i = 0; $i -lt $data.Length; $i += 4) {
     $dmem.Add(('{0:x2} {1:x2} {2:x2} {3:x2} // {4:x4}' -f $data[$i], $data[$i + 1], $data[$i + 2], $data[$i + 3], $i))
 }
@@ -144,7 +144,7 @@ Write-Host ("{0}: codigo {1} B / {2} B, dados {3} B, dados+bss ate 0x{4:X} (pilh
 Write-Host "saida: $Out"
 
 if ($Install) {
-    $bk = Join-Path $Root ("build\sw\_backup\" + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    $bk = Join-Path $PSScriptRoot ("build\_backup\" + (Get-Date -Format 'yyyyMMdd_HHmmss'))
     New-Item -ItemType Directory -Force $bk | Out-Null
     Copy-Item (Join-Path $MemDir '*.mem') $bk
     Copy-Item (Join-Path $Out 'program_bytes.mem'), (Join-Path $Out 'data.mem') $MemDir -Force

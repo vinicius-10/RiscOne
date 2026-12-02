@@ -1,6 +1,6 @@
 # Especificação RV32I monociclo — conforme o RTL
 
-Versão alinhada ao RTL de `processador_riscV.srcs/sources_1/new/` (fonte da verdade).
+Versão alinhada ao RTL de `vivado/processador_riscV.srcs/sources_1/new/` (fonte da verdade).
 Baseada na spec original do usuário (`especifica_o_t_cnica_definitiva_rv32i.md`), com
 reset, controle, nomes de módulos e flags ajustados para o que o RTL implementa.
 Se o RTL mudar, atualize este arquivo junto.

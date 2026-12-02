@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Single-cycle RISC-V RV32I processor in SystemVerilog, built as a Vivado 2025.2 project (`processador_riscV.xpr`) for the Digilent Nexys A7-100T (`xc7a100tcsg324-1`). Synthesis top: `top_core`. Comments, headers and docs are in Portuguese (identifiers in English) — keep new comments in Portuguese and follow the existing header/Doxygen-style block (`@brief`, `@param`) used in every `.sv` file.
+Single-cycle RISC-V RV32I processor in SystemVerilog, built as a Vivado 2025.2 project (`vivado/processador_riscV.xpr`) for the Digilent Nexys A7-100T (`xc7a100tcsg324-1`). Synthesis top: `top_core`. Comments, headers and docs are in Portuguese (identifiers in English) — keep new comments in Portuguese and follow the existing header/Doxygen-style block (`@brief`, `@param`) used in every `.sv` file.
 
 `README.md` (summary) and `docs/DOCUMENTACAO_PROJETO.md` (requirements, decisions, validation, open questions) describe the design. `docs/ESPEC_RV32I.md` is the RV32I spec aligned to the RTL (encodings, immediates, control signals, module interfaces, `core` wiring, MMIO) — keep it in sync when changing the RTL. `docs/intruçoes.xlsx` is the user's own working sheet (instruction fields, opcode map, funct3/funct7); everything relevant is already in ESPEC, so use ESPEC instead of parsing the xlsx. If asked to edit it: never save it with openpyxl (it drops the sheet's x14 data-validation dropdowns); edit `xl/worksheets/sheet1.xml` inside the zip directly, and only when Excel has it closed (a `~$` lock file means it is open). The RTL is the source of truth; those docs explicitly flag where comments and code disagree.
 
@@ -23,14 +23,14 @@ For complex work (new module, interface/port changes, new instructions/extension
 
 Commit only when the user asks. When they do, load the project skill `fazer-commit`: Conventional Commits with the summary in Portuguese, one commit per logical change, `run_tb.ps1` must pass before committing RTL/testbench changes, and never stage the `.xpr`, Vivado outputs or installed `.mem` files without asking.
 
-## Do not edit `processador_riscV.xpr`
+## Do not edit `vivado/processador_riscV.xpr`
 
-Never modify the Vivado project file (`processador_riscV.xpr`) — not to add/remove sources, change the `sim_1` top, fix paths or anything else. The user manages it through the Vivado GUI. If a change needs the `.xpr` updated (new source file, new testbench, moved file), tell the user what to add/change in Vivado instead of doing it.
+Never modify the Vivado project file (`vivado/processador_riscV.xpr`) — not to add/remove sources, change the `sim_1` top, fix paths or anything else. The user manages it through the Vivado GUI. If a change needs the `.xpr` updated (new source file, new testbench, moved file), tell the user what to add/change in Vivado instead of doing it.
 
 ## Source layout that matters
 
-- `processador_riscV.srcs/sources_1/new/` — all RTL and packages. Everything else under `processador_riscV.*/` (`.runs`, `.sim`, `.cache`, `.hw`, `.ip_user_files`) is Vivado-generated output; don't edit it.
-- `processador_riscV.srcs/sim_1/new/` — all testbenches. When the user adds files in Vivado, remind them to uncheck "Copy sources into project" (otherwise Vivado makes stale copies under `*/imports/new/`) and to add testbenches as *simulation* sources.
+- `vivado/processador_riscV.srcs/sources_1/new/` — all RTL and packages. Everything else under `vivado/processador_riscV.*/` (`.runs`, `.sim`, `.cache`, `.hw`, `.ip_user_files`) is Vivado-generated output; don't edit it.
+- `vivado/processador_riscV.srcs/sim_1/new/` — all testbenches. When the user adds files in Vivado, remind them to uncheck "Copy sources into project" (otherwise Vivado makes stale copies under `*/imports/new/`) and to add testbenches as *simulation* sources.
 - Memory images `program_bytes.mem` / `data.mem` (loaded via `$readmemh`) live only in `sources_1/imports/new/` (the copy the `.xpr` uses for synthesis and simulation). `data.mem` is one byte per hex token in address order (byte at address 0 first), so the word 10 is `0A 00 00 00`. `$readmemh` resolves paths relative to the simulator's run directory, so copy the `.mem` files there when simulating outside the Vivado GUI.
 
 ## Simulation (xsim)
@@ -51,30 +51,30 @@ In the GUI, set the `sim_1` top module (currently `tb_register_file`) and Run Be
 
 ```powershell
 $V = "D:\ProgramFiles\AMDVitis\2025.2\Vivado\bin"
-$S = "D:\valuc\vivado\projects\processador_riscV\processador_riscV.srcs"
+$S = "D:\valuc\tcc\processador_riscV\vivado\processador_riscV.srcs"
 & "$V\xvlog.bat" --sv --relax "$S\sources_1\new\register_file.sv" "$S\sim_1\new\tb_register_file.sv"
 & "$V\xelab.bat" --relax tb_register_file -s rf_sim
 & "$V\xsim.bat" rf_sim -R
 ```
 
-`tb_instruction_fetch.sv` defines its own `instruction_memory` model (combinational like the real one, word = `~addr`, so the tb checks the real instruction register in `search`: `instr_o == ~pc_o`), so don't compile the real `instruction_memory.sv` with it. The Vivado-generated scripts in `processador_riscV.sim/sim_1/behav/xsim/` (`compile.bat`, `elaborate.bat`, `simulate.bat`, `*_vlog.prj`) show the exact flags the GUI uses for the last-run testbench.
+`tb_instruction_fetch.sv` defines its own `instruction_memory` model (combinational like the real one, word = `~addr`, so the tb checks the real instruction register in `search`: `instr_o == ~pc_o`), so don't compile the real `instruction_memory.sv` with it. The Vivado-generated scripts in `vivado/processador_riscV.sim/sim_1/behav/xsim/` (`compile.bat`, `elaborate.bat`, `simulate.bat`, `*_vlog.prj`) show the exact flags the GUI uses for the last-run testbench.
 
 Synthesis/implementation for **measurement** (timing/area) use `scripts/synth.ps1` (non-project batch flow reading `sources_1/new` + the XDC; never touches the `.xpr`; output `build/synth/<tag>/resumo.txt`, which also lists the worst slack per path family from `scripts/familias.tcl` (detail in `familias_det.txt`), history in `build/synth/historico.csv`; full run takes minutes, so run it in the background). **For timing closure, Fmax or area work, load the project skill `otimizar-timing`** and log results in `docs/TIMING.md`. The bitstream for the board is still generated by the user in the Vivado GUI.
 
 ## Software (riscv-gcc)
 
-Toolchain: xPack `riscv-none-elf-gcc` 15.2.0 at `D:\ProgramFiles\xpack-riscv-none-elf-gcc-15.2.0-1\bin` (not on PATH; override with `-GccBin` or `$env:RISCV_GCC_BIN`). Programs live in `sw/apps/<name>/` (`selftest` = C self-check for simulation, `autoteste_placa` = selftest copy that uses all 37 RV32I instructions — installed as the board program since 2026-11-03, so `synth.ps1 -App placa` measures the full core, `asm_exemplo` = pure-assembly template, `leds` = board demo); shared startup/linker/MMIO in `sw/common/`. **When writing or reviewing programs for the core, load the project skill `rv32i-programas`** (`.claude/skills/rv32i-programas/SKILL.md`): what executes vs. silently NOPs, memory map, Harvard/.rodata rule, build/test flow. Run any app on the core with `run_tb.ps1 tb_program -App <name>` (default `selftest`).
+Toolchain: xPack `riscv-none-elf-gcc` 15.2.0 at `D:\ProgramFiles\xpack-riscv-none-elf-gcc-15.2.0-1\bin` (not on PATH; override with `-GccBin` or `$env:RISCV_GCC_BIN`). Programs live in `software/apps/<name>/` (`selftest` = C self-check for simulation, `autoteste_placa` = selftest copy that uses all 37 RV32I instructions — installed as the board program since 2026-11-03, so `synth.ps1 -App placa` measures the full core, `asm_exemplo` = pure-assembly template, `leds` = board demo); shared startup/linker/MMIO in `software/common/`. **When writing or reviewing programs for the core, load the project skill `rv32i-programas`** (`.claude/skills/rv32i-programas/SKILL.md`): what executes vs. silently NOPs, memory map, Harvard/.rodata rule, build/test flow. Run any app on the core with `run_tb.ps1 tb_program -App <name>` (default `selftest`).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\build_sw.ps1 selftest           # -> build/sw/selftest/{program_bytes,data}.mem, .elf, .lst, .map
-powershell -ExecutionPolicy Bypass -File .\scripts\build_sw.ps1 leds -Install      # also copies the .mem files to sources_1/imports/new (backs up the old ones)
+powershell -ExecutionPolicy Bypass -File .\software\build_sw.ps1 selftest           # -> software/build/selftest/{program_bytes,data}.mem, .elf, .lst, .map
+powershell -ExecutionPolicy Bypass -File .\software\build_sw.ps1 leds -Install      # also copies the .mem files to sources_1/imports/new (backs up the old ones)
 ```
 
 - Harvard: IMEM and DMEM both start at 0. `.rodata` (constants, switch tables, function-pointer tables) must live in DMEM because loads can't read IMEM — `link.ld` does this and links with `--no-check-sections`. IMEM 4 KiB (`INSTR_MEM_DEPTH` = 1024), DMEM **1 KiB** (`DATA_MEM_DEPTH` = 256, `0x000`–`0x3FF`, reduced on 2026-11-04 for timing); stack at the top of DMEM (`0x400`), and `build_sw.ps1` fails if data+bss leave less than 256 B for it.
-- Flags: `-march=rv32i -mabi=ilp32 -msmall-data-limit=0 -ffreestanding -nostdlib` + `-lgcc` (mul/div come from libgcc). `sw/common/libc_min.c` supplies memcpy/memset/memmove/memcmp.
+- Flags: `-march=rv32i -mabi=ilp32 -msmall-data-limit=0 -ffreestanding -nostdlib` + `-lgcc` (mul/div come from libgcc). `software/common/libc_min.c` supplies memcpy/memset/memmove/memcmp.
 - `crt0.S` sets sp, zeroes `.bss`, calls `main`, leaves its return in `a0` and spins in `_halt` (`j .` = `0x0000006F`). `.data` is only loaded with the FPGA bitstream — a CPU reset does not restore it.
 - `data.mem` = bytes in address order (byte at address 0 first), assembled by `data_memory`'s `initial` into the little-endian word `mem[w] = {byte 4w+3, …, byte 4w}` (`mem` is a 1-D array of 32-bit words so Vivado infers LUTRAM).
-- `tb_program` (in `run_tb.ps1`) rebuilds `selftest`, runs it on `core` until `_halt`, and passes if `main` returned 0 (else `a0` = failing test group, LEDs = `0xE000|group`). Add C checks to `sw/apps/selftest/main.c`; keep inputs `volatile` or GCC folds them at compile time.
+- `tb_program` (in `run_tb.ps1`) rebuilds `selftest`, runs it on `core` until `_halt`, and passes if `main` returned 0 (else `a0` = failing test group, LEDs = `0xE000|group`). Add C checks to `software/apps/selftest/main.c`; keep inputs `volatile` or GCC folds them at compile time.
 
 ## TCC (LaTeX)
 
