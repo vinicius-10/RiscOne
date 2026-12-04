@@ -54,8 +54,7 @@ top_core (pinos da Nexys A7)
 - **Stores:** SB, SH, SW.
 - **Branches:** BEQ, BNE, BLT, BGE, BLTU, BGEU.
 - **Outras:** LUI, AUIPC, JAL, JALR.
-- **NOP:** FENCE, ECALL e EBREAK
-- **Decodificadas como NOP:** FENCE, ECALL, EBREAK (não há CSRs, traps nem ordenação de memória; a instrução não escreve nada e o PC avança 4).
+- **NOP (No Operation):** FENCE, ECALL, EBREAK (não há CSRs, traps nem ordenação de memória).
 - Opcode não suportado mantém controles padrão sem escrita em registrador/memória; o PC segue habilitado para avançar.
 
 ## Memórias e mapa MMIO
