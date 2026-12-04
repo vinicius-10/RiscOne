@@ -58,9 +58,10 @@ Sempre compare runs com o **mesmo programa** (coluna Programa): a síntese otimi
 | 2026-11-21 | cmp_funct3 / _max | placa | `execution`: comparador de desvio em cadeia única com o modo pelo `funct3` (porta `funct3_i`), decisão "toma se verdadeiro / se falso" e base do alvo sem `enable` | -0,256 / +0,050 | 97,5 / 100,5 | 1161 / 1163 | 172 | 98 | 0 | próximo PC melhora nos dois fluxos (+0,042 / +0,148); o pior passa a ser a flag de região → load → RF (−0,256 no padrão). Pior que o protótipo ac2, que só difere numa linha do `control_unit` (ver seção) |
 | 2026-11-21 | cmp_funct3_jalr / _max | placa | o mesmo + `control_unit`: JALR emite `OP_BIR` sem olhar o `funct3` (o enable continua estrito) — **estado atual** | **+0,091 / +0,141** | 100,9 / 101,4 | 1159 / 1176 | 172 | 98 | 0 | **mantido** (decisão do usuário): **fecha 100 MHz nos dois fluxos**, idêntico ao protótipo ac2. A linha só muda o netlist o bastante para outro placement (a estrutura é a mesma de `cmp_funct3`) |
 | 2026-11-24 | core_unico, core_plano, plano_a1..a4 (experimentos) | placa | o core inteiro num só módulo: em blocos `if (1)`, num só escopo, e com as seções reordenadas (tags `exp/core_unico`, `exp/core_plano`, `exp/core_plano_a1`..`a4`) | −0,143 / −0,224 | 98,6 / 97,8 | 1211 / 1198 | 172 | 99 | 0 | **pior** que o hierárquico; a ordem do código não muda nada. Ver seção "Experimentos de hierarquia" |
+| 2026-11-24 | DL3Rg (protótipo, **clock de 9 ns**) | placa | pré-decodificação na ROM + duas leituras da ROM + load reestruturado (tag `exp/dl3rg`) | +0,136 / +0,157 | 112,8 / 113,1 | 1596 / 1668 | 172 | 122 | 0 | ~113 MHz com +34% de LUTs; plano adiado em 25/11. Ver seção "Protótipo DL3Rg" |
 | 2026-11-25 | hier_selftest / _max | selftest | estado atual (`cmp_funct3_jalr`) com o programa selftest | −0,070 / +0,211 | 99,3 / 102,2 | 1156 / 1154 | 172 | 98 | 0 | referência para as variantes divididas |
 | 2026-11-25 | div_v1..div_v7 (experimentos) | selftest / placa | módulos divididos em submódulos (tags `exp/hier_div_v1`..`v7`) | −0,293 a +0,049 | | 1150–1227 | 172 | 98 | 0 | só a ALU dividida muda a lógica (pior). O resto fica no ruído e não fica melhor de forma consistente. Ver seção "Experimentos de hierarquia" |
-| 2026-11-25 | pA, pB, pC, pB2 (protótipos) | placa | ideias tiradas dos artigos (cópias fora do repositório) | ver seção "Rodada de 25/11" | | | | | | melhor: **pB2** (+0,353 / +0,158, 1040 LUTs) |
+| 2026-11-25 | pA, pB, pC, pB2 (protótipos) | placa | ideias tiradas dos artigos (cópias fora do repositório; pB2 na tag `exp/pB2`) | ver seção "Rodada de 25/11" | | | | | | melhor: **pB2** (+0,353 / +0,158, 1040 LUTs) |
 
 **Ruído de placement (03/11/2026):** o fluxo é determinístico para a mesma entrada (`base_mmio` = `addr_dedicado`), mas netlists quase iguais (`mmio_sem_leitura` × `mmio_somente_escrita`, 2 LUTs de diferença) deram WNS 0,47 ns diferentes. Diferenças de WNS abaixo de ~0,5 ns não provam melhora ou piora de RTL.
 
@@ -68,7 +69,7 @@ Sempre compare runs com o **mesmo programa** (coluna Programa): a síntese otimi
 
 ## Rodada de 25/11/2026 (ideias dos artigos, [REFERENCIAS_ARTIGOS.md](REFERENCIAS_ARTIGOS.md))
 
-Objetivo: folga além dos 100 MHz para funcionalidades futuras. Base `cmp_funct3_jalr` (+0,091 / +0,141, 1159 / 1176 LUTs). Protótipos fora do repositório, programa da placa, todos com `run_tb.ps1` passando (pB2: `tb_core` e `tb_program`, porque muda portas da `alu`/`execution`).
+Objetivo: folga além dos 100 MHz para funcionalidades futuras. Base `cmp_funct3_jalr` (+0,091 / +0,141, 1159 / 1176 LUTs). Protótipos fora do repositório, programa da placa, todos com `run_tb.ps1` passando (pB2: `tb_core` e `tb_program`, porque muda portas da `alu`/`execution`). O pB2 está salvo na tag `exp/pB2` (só registro, não integrar como está), com os relatórios em `build/prototipos/pB2` (fora do git). Na tag, em 30/11, passam 8 de 10 testbenches: falham `tb_alu` e `tb_execution`, que não foram adaptados às portas novas.
 
 | Tag | Mudança (artigo) | WNS padrão / máximo | LUTs | Conclusão |
 | :-- | :-- | --: | --: | :-- |
@@ -78,6 +79,35 @@ Objetivo: folga além dos 100 MHz para funcionalidades futuras. Base `cmp_funct3
 | **pB2** | pB + `shamt` direto da instrução: `instr[5] ? rs2[4:0] : instr[24:20]` (portas novas `alu.shamt_i`, `execution.op_reg_i`/`shamt_imm_i`) | **+0,353 / +0,158** | **1040 / 1053** | **ganha nos dois fluxos** e −119 LUTs. No padrão as famílias ficam empatadas em +0,35 (PC, load, ALU) |
 
 **Por que o pB2 funciona:** o deslocador deixa de esperar a decodificação do mux B (2–3 LUTs e fanout alto) e passa a ser configurado por fios da instrução, como o comparador de 21/11. Com um deslocador só, sobra área e o placement fica mais compacto.
+
+## Protótipo DL3Rg (24–25/11/2026, clock de 9 ns)
+
+Busca por folga bem além dos 100 MHz, em cópias fora do repositório (o RTL do projeto não mudou). A versão completa está na tag `exp/dl3rg` (só registro, não integrar como está; **o XDC da tag está em 9 ns**), com os relatórios em `build/prototipos/DL3Rg` (fora do git). As decisões, o que falta verificar e o que muda se for incorporado estão no `notas.md`, seção 6. O plano foi adiado em 25/11.
+
+As três mudanças (todas continuam monociclo):
+
+1. **Pré-decodificação na ROM:** o imediato e os sinais de controle de cada palavra são calculados na elaboração, como colunas extras da ROM, e registrados junto com a instrução. Tira 2–3 LUTs de decodificação do começo dos caminhos da ALU, do deslocamento e do load.
+2. **Duas leituras da ROM em paralelo** (PC+4 e destino do desvio): o comparador só escolhe qual palavra é registrada, e o mux do próximo PC sai da frente da ROM.
+3. **Load/write-back reestruturado:** a `data_memory` entrega a palavra crua da RAM; faixa de byte, sinal e escolha RAM/MMIO/ALU ficam em 1–2 LUTs depois dela (`keep` no `write_back`).
+
+Medições com o programa da placa e o clock apertado para 9 ns (Fmax = 1000 / (9 − WNS)):
+
+| Protótipo | Mudanças | Padrão | Esforço máximo | LUTs | FFs |
+| :-- | :-- | --: | --: | --: | --: |
+| `base9` | nenhuma (RTL de 21/11) | 99,4 MHz (−1,059) | 104,0 MHz (−0,620) | 1193 | 98 |
+| `L` | só a 3 | 100,7 MHz (−0,929) | 110,4 MHz (−0,056) | 1192 | 98 |
+| `RL3` | 2 + 3 | 102,9 MHz (−0,717) | 109,1 MHz (−0,163) | 1434 | 98 |
+| `DR` | 1 + 2 (tabelas na versão anterior) | não medido | 112,5 MHz (+0,115) | 1827 | 123 |
+| **`DL3Rg`** | **1 + 2 + 3** | **112,8 MHz (+0,136)** | **113,1 MHz (+0,157)** | **1596** | **122** |
+
+- Custa **+34–35% de LUTs** contra o RTL atual nas mesmas condições (1193 → 1596 no padrão; 1231 → 1668 no máximo), sem BRAM nem DSP. No `DL3Rg` padrão, os piores caminhos terminam no banco de registradores, saindo do PC ou da instrução registrada.
+- Isoladas, as mudanças rendem pouco: próximo PC, load e ALU estão empatados, e encurtar um só passa o limite para o próximo. A pré-decodificação é o que destrava o fluxo padrão (`RL3` → `DL3Rg`).
+- PLL a 110 MHz (`DL3Rpll`, esforço máximo): WNS −0,04 ns, no limite.
+- Não medido: o ganho a 10 ns (a folga de ~+1 ns é extrapolada), o `DRg` (1 + 2 sem a 3) no fluxo padrão e a combinação com o pB2, que ataca a mesma família da ALU.
+- Na tag, em 30/11, passam 5 de 10 testbenches (o `tb_program` passa). Falham `tb_core` (as tabelas saem de uma cópia do `$readmemh` e não acompanham o programa gravado pelo teste), `tb_decoder` e `tb_instruction_fetch`; `tb_data_memory` e `tb_write_back` não elaboram (portas alteradas).
+- A IMEM precisa continuar só de leitura (as tabelas são calculadas na síntese), o que compete com trocar o programa sem reimplementar (`notas.md`, Objetivo 1).
+
+**Armadilhas do Vivado:** decodificar a saída da ROM e registrar o resultado não é absorvido pela ROM (90,6 MHz), por isso a tabela é calculada na elaboração; uma tabela de `struct` virou BRAM mesmo com `rom_style = "distributed"` (achatar para `logic [$bits(ctrl_t)-1:0]`); indexar a tabela dentro do `always_ff` vira BRAM e derrubou o xsim (ler por `assign` e registrar o resultado); um `assign tab[w] = f(mem[w])` por palavra (generate) reduz a ROM a constantes e economizou 197 LUTs (`DL3R` 1793 → `DL3Rg` 1596) com o mesmo timing.
 
 ## Rodada de 21/11/2026 (plano `docs/planos/2026-11-21-margem-100mhz.md`)
 
