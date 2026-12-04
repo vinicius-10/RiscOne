@@ -1,7 +1,5 @@
 # Processador RV32I — resumo do projeto
 
-**37/40 instruções do RV32I suportadas** (FENCE, ECALL e EBREAK são executadas como NOP).
-
 ## Identidade
 
 - **Tipo:** implementação didática de um processador RISC-V RV32I monociclo em SystemVerilog.
@@ -49,13 +47,14 @@ top_core (pinos da Nexys A7)
 | `write_back` | Seleciona resultado da ALU ou dado da memória para gravar no banco de registradores. |
 
 ## ISA e operações declaradas
-
+**37/40 instruções do RV32I suportadas**.
 - **Inteiro registrador-registrador:** ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND.
 - **Inteiro imediato:** ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI.
 - **Loads:** LB, LH, LW, LBU, LHU.
 - **Stores:** SB, SH, SW.
 - **Branches:** BEQ, BNE, BLT, BGE, BLTU, BGEU.
 - **Outras:** LUI, AUIPC, JAL, JALR.
+- **NOP: FENCE, ECALL e EBREAK
 - **Decodificadas como NOP:** FENCE, ECALL, EBREAK (não há CSRs, traps nem ordenação de memória; a instrução não escreve nada e o PC avança 4).
 - Opcode não suportado mantém controles padrão sem escrita em registrador/memória; o PC segue habilitado para avançar.
 
