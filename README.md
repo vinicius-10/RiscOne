@@ -10,15 +10,15 @@
 
 Processador RISC-V RV32I monociclo em SystemVerilog, feito como Trabalho de Conclusão de Curso, para a placa Digilent Nexys A7-100T (FPGA Artix-7 `xc7a100tcsg324-1`).
 
-- **100 MHz fechados** após o roteamento (WNS +0,091 ns; ~1160 LUTs, 98 FFs, nenhuma BRAM). Histórico em [TIMING.md](docs/TIMING.md).
-- Periféricos da placa (LEDs, display de 7 segmentos, switches, botões, PMOD) mapeados em memória (MMIO).
-- Programas em C ou assembly compilados com `riscv-none-elf-gcc`.
+- **Roda a 100 MHz:** o timing fecha após o roteamento com folga (WNS) de +0,091 ns, usando ~1160 LUTs, 98 flip-flops e nenhuma BRAM. Histórico em [TIMING.md](docs/TIMING.md).
+- **Periféricos da placa** (LEDs, display de 7 segmentos, switches, botões, PMOD) acessados como endereços de memória (MMIO).
+- **Programas em C ou assembly**, compilados com o `riscv-none-elf-gcc`.
 
 ## Sumário
 
 **Neste README**
 
-- [Documentação](#documentação)
+- [Organização do repositório](#organização-do-repositório)
 - [Arquitetura](#arquitetura)
 - [ISA suportada](#isa-suportada)
 - [Memórias e mapa MMIO](#memórias-e-mapa-mmio)
@@ -26,11 +26,12 @@ Processador RISC-V RV32I monociclo em SystemVerilog, feito como Trabalho de Conc
 - [Como simular](#como-simular)
 - [Como compilar um programa](#como-compilar-um-programa)
 - [Síntese e placa](#síntese-e-placa)
-- [Organização do repositório](#organização-do-repositório)
 - [Limitações conhecidas](#limitações-conhecidas)
 - [Licença](#licença)
 
 **Documentos em [`docs/`](docs/)**
+
+O RTL é a fonte da verdade; a ESPEC é atualizada junto com ele e é o melhor ponto de partida para entender o datapath em detalhe.
 
 - [DOCUMENTACAO_PROJETO.md](docs/DOCUMENTACAO_PROJETO.md): requisitos, arquitetura, decisões de projeto e de escopo.
 - [ESPEC_RV32I.md](docs/ESPEC_RV32I.md): especificação alinhada ao RTL (codificações, imediatos, sinais de controle, interfaces dos módulos, ligações do `core`, MMIO).
@@ -39,30 +40,39 @@ Processador RISC-V RV32I monociclo em SystemVerilog, feito como Trabalho de Conc
 - [REFERENCIAS_ARTIGOS.md](docs/REFERENCIAS_ARTIGOS.md): artigos sobre otimização de circuitos e processadores RISC-V em FPGA.
 - [planos/](docs/planos/): planos das mudanças maiores no RTL.
 
-## Documentação
+## Organização do repositório
 
-Esses repositório esta organizado de modo a facilitar o desenvolviento e replicação, nele há as configuraçõas para claude code utilizadas, estrutura co mrelatorio para compração, a docuemtnação de desenvolviento, scripts auxiliares, software de compilação, copias do laxtex, e o RTL, de acordo com a seguinte organização:
+O repositório foi organizado para facilitar tanto o desenvolvimento quanto a replicação do projeto: além do RTL, ele traz os programas de teste e as ferramentas para compilá-los, os scripts de simulação e síntese, a documentação de desenvolvimento, a comparação com outros núcleos, o texto do TCC e a configuração do Claude Code usada no desenvolvimento.
 
 ```text
 RiscOne
-├── .claude/ (skil, permisoes e configurações do claude)
-├── comparacao/ (relatorio de todos os demias nucleos utilizado para comparação)
-├── docs/ (documentação de desenvolviemnto do prejto)
-├── scripts/ (scripts auxiliares para o projeto)
-    ├── run_tb.ps1 (compila e rod simulação dos 10 testbench)
-    ├── synth.ps1 (obten relatorio do RTL)
-    ├── familias.tcl (separa o relatorio em grupos, auxiliar do synth.ps1)
-    └── build_tcc.ps1 (compila o latex de tcc/ com TeX live 2021)
-├── software ( compialdor e preogrmas de teste)
-    ├── build_sw.ps1 (compilador de c para os dois .mem (progrma e dados)
-    ├── comon/ ( arquivos comun a todso os progrmas, como configuração do mmio, pilha, chamda da main e biliotecas)
-    └── App/ (os progrmas em c)
-├── tcc/ ( O latex da monografia)
-└── vivado/ (RTL do projeto)
+├── .claude/                  configuração do Claude Code (instruções, skills e permissões)
+├── comparacao/               comparação com outros núcleos RISC-V (RELATORIO.md e resultados.csv)
+├── docs/                     documentação de desenvolvimento (lista no Sumário)
+├── scripts/                  scripts auxiliares
+│   ├── run_tb.ps1            compila e roda os 10 testbenches
+│   ├── synth.ps1             síntese e implementação em batch: relatório de timing e área
+│   ├── familias.tcl          agrupa os caminhos do relatório de timing (usado pelo synth.ps1)
+│   └── build_tcc.ps1         compila o LaTeX de tcc/ com o TeX Live 2021
+├── software/                 programas que rodam no processador
+│   ├── build_sw.ps1          compila um programa C/assembly e gera os dois .mem (programa e dados)
+│   ├── common/               arquivos comuns a todos os programas: startup (pilha e chamada do main),
+│   │                         linker script, endereços do MMIO e funções básicas de memória
+│   └── apps/                 os programas (um por pasta)
+├── tcc/                      texto da monografia em LaTeX
+└── vivado/                   projeto Vivado (processador_riscV.xpr)
+    └── processador_riscV.srcs/
+        ├── sources_1/new/          RTL e packages
+        ├── sources_1/imports/new/  program_bytes.mem e data.mem usados pelo projeto
+        ├── sim_1/new/              testbenches
+        └── constrs_1/              constraints da Nexys A7
 ```
 
+As demais pastas `vivado/processador_riscV.*` (`.runs`, `.sim`, `.cache`, ...) e `build/` são saídas geradas pelas ferramentas.
+
 ## Arquitetura
-O RTL desse projeto esta organizado na seguinte estrutura:
+
+O RTL está organizado na seguinte hierarquia de módulos:
 
 ```text
 top_core (pinos da Nexys A7)
@@ -77,7 +87,7 @@ top_core (pinos da Nexys A7)
     └── write_back
 ```
 
-Uma instrução por ciclo, sem pipeline. O PC, a instrução registrada, as escritas no banco de registradores e as escritas na RAM/MMIO acontecem na borda de subida do clock; o resto é combinacional. A memória de instruções é lida com o **próximo** PC e o `search` registra a instrução na mesma borda que o PC, então cada ciclo já começa com a instrução pronta.
+**Monociclo:** cada instrução é buscada, decodificada, executada e tem o resultado gravado em um único ciclo de clock, sem pipeline. O PC, a instrução registrada, as escritas no banco de registradores e as escritas na RAM/MMIO acontecem na borda de subida do clock; o resto é combinacional. A memória de instruções é lida com o **próximo** PC e o `search` registra a instrução na mesma borda que o PC, então cada ciclo já começa com a instrução pronta.
 
 | Módulo | Papel |
 |---|---|
@@ -96,7 +106,7 @@ Uma instrução por ciclo, sem pipeline. O PC, a instrução registrada, as escr
 
 ## ISA suportada
 
-**37/40 instruções do RV32I suportadas**.
+O processador executa **37 das 40 instruções** do conjunto base RV32I. As 3 restantes (FENCE, ECALL, EBREAK) são aceitas, mas não fazem nada (NOP).
 
 - **Inteiro registrador-registrador:** ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND.
 - **Inteiro imediato:** ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI.
@@ -111,14 +121,16 @@ Codificações, formatos de imediato e sinais de controle de cada instrução: [
 
 ## Memórias e mapa MMIO
 
-Arquitetura Harvard: memória de instruções e de dados separadas, as duas começando no endereço 0.
+Arquitetura Harvard: memórias de instruções e de dados separadas, as duas começando no endereço 0.
 
 | Memória | Tamanho | Endereços | Inicialização |
 |---|---|---|---|
 | Instruções (ROM) | 1024 palavras (4 KiB, `INSTR_MEM_DEPTH`) | `0x000`–`0xFFF` | `program_bytes.mem` |
 | Dados (RAM) | 256 palavras (1 KiB, `DATA_MEM_DEPTH`) | `0x000`–`0x3FF` | `data.mem` |
 
-A pilha começa no topo da RAM (`0x400`). Como loads não leem a memória de instruções, constantes (`.rodata`) ficam na RAM. O MMIO é reconhecido quando `addr[31:28] == 4'h4` (base `0x4000_0000`); o registrador é escolhido por `addr[5:2]`. O core tem 4 saídas e 4 entradas genéricas de 32 bits, e o `top_core` decide o que cada uma liga na placa:
+A pilha começa no topo da RAM (`0x400`). Como loads não leem a memória de instruções, constantes (`.rodata`) ficam na RAM.
+
+Os periféricos são acessados por MMIO (*memory-mapped I/O*): o programa lê e escreve neles com loads e stores comuns, em endereços reservados. O MMIO é reconhecido quando `addr[31:28] == 4'h4` (base `0x4000_0000`); o registrador é escolhido por `addr[5:2]`. O core tem 4 saídas e 4 entradas genéricas de 32 bits, e o `top_core` decide o que cada uma liga na placa:
 
 | Endereço | Leitura | Escrita | Na placa |
 |---|---|---|---|
@@ -174,22 +186,6 @@ Flags: `-march=rv32i -mabi=ilp32`, sem biblioteca padrão (multiplicação e div
 - **Projeto Vivado:** `vivado/processador_riscV.xpr`, top `top_core`, constraints em `vivado/processador_riscV.srcs/constrs_1/imports/constraints/Nexys-A7-100T-Master.xdc`. O bitstream é gerado pela GUI.
 - **Medição de timing e área:** `scripts/synth.ps1` roda síntese e implementação em modo batch (sem mexer no `.xpr`) e grava o resumo em `build/synth/<tag>/resumo.txt`.
 - **Reset:** o botão `CPU_RESETN` (ativo baixo) é invertido no `top_core` e força o próximo PC a 0. Registradores e RAM não são limpos. Na carga do FPGA o PC já começa em 0, então a placa roda sem apertar reset.
-
-## Organização do repositório
-
-```text
-vivado/processador_riscV.srcs/
-├── sources_1/new/          RTL e packages (alu_pkg, branch_pkg, func3_pkg, func7_pkg, mem_pkg, opcode_pkg)
-├── sources_1/imports/new/  program_bytes.mem e data.mem usados pelo projeto
-├── sim_1/new/              testbenches
-└── constrs_1/              constraints da Nexys A7
-software/                   programas (apps/), código comum (common/) e build_sw.ps1
-scripts/                    run_tb.ps1 (simulação), synth.ps1 (timing/área), build_tcc.ps1
-docs/                       documentação técnica (ver Sumário)
-tcc/                        texto do TCC em LaTeX
-```
-
-As demais pastas `vivado/processador_riscV.*` (`.runs`, `.sim`, `.cache`, ...) e `build/` são saídas geradas.
 
 ## Limitações conhecidas
 
