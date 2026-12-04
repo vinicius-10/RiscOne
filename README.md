@@ -1,18 +1,39 @@
-# Processador RV32I — resumo do projeto
+# RiscOne — processador RISC-V RV32I monociclo
 
-## Identidade
+Processador RISC-V RV32I monociclo em SystemVerilog, feito como Trabalho de Conclusão de Curso, para a placa Digilent Nexys A7-100T (FPGA Artix-7 `xc7a100tcsg324-1`).
 
-- **Tipo:** implementação didática de um processador RISC-V RV32I monociclo em SystemVerilog.
-- **Placa-alvo:** Digilent Nexys A7-100T, FPGA Artix-7 `xc7a100tcsg324-1`.
-- **Ferramenta do projeto:** Vivado 2025.2 (`vivado/processador_riscV.xpr`).
-- **Top de implementação:** `top_core`.
-- **Idioma predominante dos comentários:** português.
+- **100 MHz fechados** após o roteamento (WNS +0,091 ns; ~1160 LUTs, 98 FFs, nenhuma BRAM). Histórico em [TIMING.md](docs/TIMING.md).
+- Periféricos da placa (LEDs, display de 7 segmentos, switches, botões, PMOD) mapeados em memória (MMIO).
+- Programas em C ou assembly compilados com `riscv-none-elf-gcc`.
 
-## Objetivo e comportamento
+## Sumário
 
-O projeto integra busca, decodificação, execução, acesso à memória e write-back em um datapath RV32I. O PC avança normalmente em 4 bytes ou recebe o destino de um desvio/salto. O core também conecta memória de dados a periféricos mapeados em memória (MMIO): switches, botões, LEDs, display de sete segmentos e linhas/colunas PMOD para teclado matricial.
+**Neste README**
 
-O PC, a instrução registrada, as escritas no banco de registradores e as escritas na RAM/MMIO são atualizados na borda de subida do clock. A memória de instruções é lida com o próximo PC, e o `search` registra a instrução na mesma borda que o PC, então cada ciclo começa com a instrução pronta (continua uma instrução por ciclo). A leitura de operandos, RAM e entradas MMIO é combinacional.
+- [Documentação](#documentação)
+- [Arquitetura](#arquitetura)
+- [ISA suportada](#isa-suportada)
+- [Memórias e mapa MMIO](#memórias-e-mapa-mmio)
+- [Pré-requisitos](#pré-requisitos)
+- [Como simular](#como-simular)
+- [Como compilar um programa](#como-compilar-um-programa)
+- [Síntese e placa](#síntese-e-placa)
+- [Organização do repositório](#organização-do-repositório)
+- [Limitações conhecidas](#limitações-conhecidas)
+- [Licença](#licença)
+
+**Documentos em [`docs/`](docs/)**
+
+- [DOCUMENTACAO_PROJETO.md](docs/DOCUMENTACAO_PROJETO.md): requisitos, arquitetura, decisões de projeto e de escopo.
+- [ESPEC_RV32I.md](docs/ESPEC_RV32I.md): especificação alinhada ao RTL (codificações, imediatos, sinais de controle, interfaces dos módulos, ligações do `core`, MMIO).
+- [TIMING.md](docs/TIMING.md): histórico de timing e área, caminhos críticos e experimentos de otimização.
+- [COMPARACAO_NUCLEOS.md](docs/COMPARACAO_NUCLEOS.md): comparação com núcleos RISC-V monociclo de terceiros.
+- [REFERENCIAS_ARTIGOS.md](docs/REFERENCIAS_ARTIGOS.md): artigos sobre otimização de circuitos e processadores RISC-V em FPGA.
+- [planos/](docs/planos/): planos das mudanças maiores no RTL.
+
+## Documentação
+
+O RTL em `vivado/processador_riscV.srcs/sources_1/new/` é a fonte da verdade. A [ESPEC_RV32I.md](docs/ESPEC_RV32I.md) é atualizada junto com ele e é o melhor ponto de partida para entender o datapath em detalhe. O texto do TCC (LaTeX, modelo UTFPR/abnTeX2) fica em [`tcc/`](tcc/).
 
 ## Arquitetura
 
@@ -29,45 +50,50 @@ top_core (pinos da Nexys A7)
     └── write_back
 ```
 
-### Responsabilidade dos módulos
+Uma instrução por ciclo, sem pipeline. O PC, a instrução registrada, as escritas no banco de registradores e as escritas na RAM/MMIO acontecem na borda de subida do clock; o resto é combinacional. A memória de instruções é lida com o **próximo** PC e o `search` registra a instrução na mesma borda que o PC, então cada ciclo já começa com a instrução pronta.
 
 | Módulo | Papel |
 |---|---|
-| `top_core` | Liga clock e reset ao core (invertendo `CPU_RESETN`) e conecta switches, botões, LEDs, display e PMOD às entradas e saídas genéricas de 32 bits do core. |
-| `core` | Conecta os estágios funcionais e distribui dados e controles. Parâmetros incluem largura, profundidade e arquivos de inicialização das memórias. |
-| `search` | Mantém o PC, calcula `PC+4` e escolhe o próximo PC (reset, avanço sequencial ou destino de desvio). Lê a memória de instruções com o próximo PC e, na mesma borda, registra o PC e a instrução (que nasce com a palavra 0). |
-| `instruction_memory` | Memória de instruções (ROM) com leitura combinacional e inicialização por `$readmemh`; endereço é de byte e os bits baixos selecionam palavra alinhada. |
-| `decoder` | Extrai campos `rd`, `rs1`, `rs2`, instancia o banco de registradores, o gerador de imediatos e a unidade de controle. |
-| `control_unit` | Decodifica opcode/funct3/funct7 e gera controles da ALU, branches, memória, PC e write-back. |
-| `register_file` | 32 registradores arquiteturais; `x0` nasce zero e nunca é escrito, duas leituras combinacionais (direto do array) e uma escrita síncrona. Não tem reset. |
-| `imm_gen` | Monta e estende imediatos nos formatos I, S, B, U e J. |
-| `execution` | Seleciona operandos da ALU, calcula resultado e destino de branch ou salto; decide os branches com um comparador dedicado (`rs1` × `rs2`), escolhido pelo `funct3`. |
-| `alu` | Soma/subtração, lógica, comparação (SLT/SLTU), deslocamentos e passagem do operando B. |
-| `data_memory` | RAM byte-addressable, loads/stores de byte/halfword/word, extensão de sinal e MMIO. |
-| `write_back` | Seleciona resultado da ALU ou dado da memória para gravar no banco de registradores. |
+| `top_core` | Liga clock e reset ao core (invertendo `CPU_RESETN`) e conecta os periféricos da placa às entradas e saídas genéricas de 32 bits do core. |
+| `core` | Conecta os blocos e distribui dados e controles. Parâmetros: largura, profundidade e arquivos de inicialização das memórias. |
+| `search` | PC, `PC+4` e escolha do próximo PC (reset, sequencial ou destino de desvio); registra o PC e a instrução. |
+| `instruction_memory` | ROM de instruções com leitura combinacional, inicializada por `$readmemh`. |
+| `decoder` | Extrai `rd`, `rs1`, `rs2` e instancia banco de registradores, gerador de imediatos e unidade de controle. |
+| `control_unit` | Decodifica opcode/funct3/funct7 e gera os controles da ALU, desvios, memória, PC e write-back. |
+| `register_file` | 32 registradores; `x0` nasce zero e nunca é escrito; duas leituras combinacionais e uma escrita síncrona. |
+| `imm_gen` | Monta e estende os imediatos nos formatos I, S, B, U e J. |
+| `execution` | Muxes de operando, ALU, destino de desvio/salto e comparador dedicado de desvio (`rs1` × `rs2`, escolhido pelo `funct3`). |
+| `alu` | Soma/subtração, lógicas, SLT/SLTU, deslocamentos e passagem do operando B. |
+| `data_memory` | RAM endereçada por byte (byte/halfword/word, com ou sem sinal) e registradores MMIO. |
+| `write_back` | Escolhe entre o resultado da ALU e o dado da memória para gravar no banco. |
 
-## ISA e operações declaradas
+## ISA suportada
+
 **37/40 instruções do RV32I suportadas**.
+
 - **Inteiro registrador-registrador:** ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND.
 - **Inteiro imediato:** ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI.
 - **Loads:** LB, LH, LW, LBU, LHU.
 - **Stores:** SB, SH, SW.
-- **Branches:** BEQ, BNE, BLT, BGE, BLTU, BGEU.
+- **Desvios:** BEQ, BNE, BLT, BGE, BLTU, BGEU.
 - **Outras:** LUI, AUIPC, JAL, JALR.
 - **NOP (No Operation):** FENCE, ECALL, EBREAK (não há CSRs, traps nem ordenação de memória).
-- Opcode não suportado mantém controles padrão sem escrita em registrador/memória; o PC segue habilitado para avançar.
+- Opcodes desconhecidos e codificações inválidas (ex.: `funct7` da extensão M, `JALR` com `funct3 ≠ 000`) também viram NOP, sem trap.
+
+Codificações, formatos de imediato e sinais de controle de cada instrução: [ESPEC_RV32I.md](docs/ESPEC_RV32I.md).
 
 ## Memórias e mapa MMIO
 
-- Profundidades no `core`: memória de instruções com **1024 palavras** (4 KiB, `INSTR_MEM_DEPTH`) e RAM de dados com **256 palavras** (1 KiB, `DATA_MEM_DEPTH`). A RAM menor encurta o caminho do load; os programas atuais usam ~500 B, contando a pilha.
-- Memória de instruções: `program_bytes.mem`.
-- Memória de dados: `data.mem`.
-- RAM de dados ocupa endereços baixos até `DATA_MEM_DEPTH * 4 - 1` (`0x0000_03FF`); a pilha começa em `0x400`. A organização interna é por bytes agrupados em palavras.
-- Espaço MMIO é reconhecido quando `addr[31:28] == 4'h4` (base `0x4000_0000`); o offset do registrador vem de `addr[5:2]`.
+Arquitetura Harvard: memória de instruções e de dados separadas, as duas começando no endereço 0.
 
-O core tem 4 saídas e 4 entradas genéricas de 32 bits (`io_out0_o` … `io_out3_o`, `io_in0_i` … `io_in3_i`); o `top_core` liga cada uma a um periférico da placa.
+| Memória | Tamanho | Endereços | Inicialização |
+|---|---|---|---|
+| Instruções (ROM) | 1024 palavras (4 KiB, `INSTR_MEM_DEPTH`) | `0x000`–`0xFFF` | `program_bytes.mem` |
+| Dados (RAM) | 256 palavras (1 KiB, `DATA_MEM_DEPTH`) | `0x000`–`0x3FF` | `data.mem` |
 
-| Endereço base | Leitura | Escrita | Na placa |
+A pilha começa no topo da RAM (`0x400`). Como loads não leem a memória de instruções, constantes (`.rodata`) ficam na RAM. O MMIO é reconhecido quando `addr[31:28] == 4'h4` (base `0x4000_0000`); o registrador é escolhido por `addr[5:2]`. O core tem 4 saídas e 4 entradas genéricas de 32 bits, e o `top_core` decide o que cada uma liga na placa:
+
+| Endereço | Leitura | Escrita | Na placa |
 |---|---|---|---|
 | `0x4000_0000` | 0 (somente escrita) | `io_out0` | LEDs `[15:0]` |
 | `0x4000_0004` | 0 (somente escrita) | `io_out1` | Display 7 seg `[15:0]` |
@@ -78,34 +104,75 @@ O core tem 4 saídas e 4 entradas genéricas de 32 bits (`io_out0_o` … `io_out
 | `0x4000_0018` | `io_in2` | — | Linhas PMOD `[3:0]` |
 | `0x4000_001C` | `io_in3` | — | livre (lê 0) |
 
-As saídas MMIO são inicializadas em zero no bloco `initial`; entradas vêm diretamente dos pinos. Os arquivos de memória são carregados por `$readmemh` e ficam somente em `vivado/processador_riscV.srcs/sources_1/imports/new/` (cópia referenciada pelo projeto Vivado).
+## Pré-requisitos
 
-## Organização dos arquivos
+- **Vivado 2025.2** (simulação com xsim e síntese). Os scripts procuram em `D:\ProgramFiles\AMDVitis\2025.2\Vivado\bin`; outro caminho vai em `-VivadoBin` ou `$env:VIVADO_BIN`.
+- **xPack `riscv-none-elf-gcc` 15.2.0** (só para compilar programas). Outro caminho vai em `-GccBin` ou `$env:RISCV_GCC_BIN`.
+- Windows com PowerShell (os scripts são `.ps1`).
 
-- `vivado/processador_riscV.srcs/sources_1/new/`: RTL SystemVerilog e packages (`alu_pkg`, `branch_pkg`, `func3_pkg`, `func7_pkg`, `mem_pkg`, `opcode_pkg`).
-- `vivado/processador_riscV.srcs/sim_1/new/`: testbenches de ALU, controle, memória, decoder, execução, busca, banco de registradores, write-back, sistema (`tb_core`) e programa C (`tb_program`).
-- `vivado/processador_riscV.srcs/constrs_1/imports/constraints/Nexys-A7-100T-Master.xdc`: constraints da placa.
-- `vivado/processador_riscV.runs/`: scripts e artefatos gerados de síntese/implementação. São saídas do Vivado, não a fonte principal do comportamento.
-- `control_unit.tex` e `Texto_colado_corrigido.tex`: documentos LaTeX relacionados ao projeto; a descrição funcional principal também está nos comentários dos módulos RTL.
+## Como simular
 
-## Testes e evidência disponível
+Os testbenches se autoverificam: imprimem `[PASS]`/`[FAIL]` e um resumo com o número de erros.
 
-Há testbenches separados para os principais blocos (`tb_alu`, `tb_control_unit`, `tb_data_memory`, `tb_decoder`, `tb_execution`, `tb_instruction_fetch`, `tb_register_file`, `tb_write_back`). Há também o testbench de sistema `tb_core`, que executa no core um programa cobrindo as 37 instruções RV32I do escopo, MMIO e instruções inválidas, verificando cada instrução. Todos rodam com `scripts/run_tb.ps1` (9/9 passando em 30/10/2026). Síntese e validação na placa não foram verificadas.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1            # todos
+powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1 tb_alu     # um (ou vários)
+powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1 -List      # nomes disponíveis
+```
 
-## Pontos de atenção para manutenção
+São 10 testbenches: um por bloco (`tb_alu`, `tb_control_unit`, `tb_data_memory`, `tb_decoder`, `tb_execution`, `tb_instruction_fetch`, `tb_register_file`, `tb_write_back`), o de sistema `tb_core`, que roda no core um programa cobrindo as 37 instruções, o MMIO e instruções inválidas, e o `tb_program`, que compila um programa C e o executa até o fim. Os logs ficam em `build/sim/<tb>/`.
 
-1. **Condição de branch vem de um comparador dedicado:** a `execution` compara `rs1` com `rs2` direto (igualdade, menor com sinal ou menor sem sinal), sem os muxes de operando nem a ALU. A comparação é escolhida pelo `funct3` da instrução; `OP_BCT` desvia com a comparação verdadeira e `OP_BCF` com ela falsa. O `alu_op_t` que o `control_unit` gera para o branch (`OP_CMP`, `OP_SLT`, `OP_SLTU`) não é usado pelo datapath, e a ALU não calcula `OP_CMP` (devolve 0).
-2. **Alinhamento de destino:** `execution` zera somente o bit 0 do endereço de branch/jump. Imediatos B/J já incluem bit 0 zero; a implementação não zera explicitamente os bits `[1:0]`.
-3. **Reset:** `CPU_RESETN` é ativo baixo na placa e invertido em `top_core`; o reset que entra no `core` (`reset_i`) e é encaminhado a `search` é síncrono ativo alto e força o próximo PC a 0: o PC zera e a instrução registrada passa a ser a palavra 0. Banco de registradores e RAM não são limpos pelo reset (o banco começa em zero por `initial`). Na carga do FPGA, o PC nasce 0 e a instrução registrada nasce com a palavra 0, então a placa roda sem apertar o reset.
-4. **Instruções inválidas/não suportadas:** a unidade de controle não sinaliza exceção/trap. A decodificação é estrita: opcodes desconhecidos e codificações inválidas (ex.: `funct7` da extensão M, `JALR` com `funct3 ≠ 000`) não escrevem nada e o fluxo sequencial continua.
-5. **MMIO e acessos parciais:** a decodificação de MMIO usa `addr[5:2]` para escolher o registrador; byte/halfword usam a mesma seleção de bytes e extensão de sinal da RAM (`SB`/`SH` alteram só os bytes endereçados).
-6. **Validação de hardware:** este documento descreve a RTL e a configuração encontrada no projeto. Não afirma que bitstream foi gerado nem que o comportamento foi validado na placa.
+## Como compilar um programa
 
-## Referência rápida para agentes de LLM
+Os programas ficam em [`software/apps/`](software/apps/) e o código comum (startup, linker script, MMIO) em [`software/common/`](software/common/).
 
-- Fonte de verdade funcional: `vivado/processador_riscV.srcs/sources_1/new/*.sv`.
-- Começar leitura em: `top_core.sv` → `core.sv` → módulos do datapath.
-- ISA-alvo: subconjunto descrito acima, em execução monociclo.
-- Board/top configurados: Nexys A7-100T / `top_core`.
-- Inicialização: `program_bytes.mem` e `data.mem`, via `$readmemh`.
-- Tratar comentários de cabeçalho como documentação contextual; confirmar detalhes sensíveis diretamente na lógica SystemVerilog.
+| App | Conteúdo |
+|---|---|
+| `selftest` | autoteste em C para simulação |
+| `autoteste_placa` | autoteste que usa as 37 instruções; programa instalado na placa |
+| `calculadora` | soma, subtração, multiplicação e divisão de dois números de 8 bits lidos das chaves, resultado no display |
+| `leds` | demonstração simples: LEDs seguem as chaves |
+| `asm_exemplo` | modelo de programa em assembly puro |
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\software\build_sw.ps1 selftest            # gera software/build/selftest/*.mem, .elf, .lst
+powershell -ExecutionPolicy Bypass -File .\software\build_sw.ps1 leds -Install       # também instala os .mem no projeto Vivado
+powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1 tb_program -App leds   # roda o app no core em simulação
+```
+
+Flags: `-march=rv32i -mabi=ilp32`, sem biblioteca padrão (multiplicação e divisão vêm da `libgcc`). O `main` retorna em `a0` e o processador fica parado em `_halt`.
+
+## Síntese e placa
+
+- **Projeto Vivado:** `vivado/processador_riscV.xpr`, top `top_core`, constraints em `vivado/processador_riscV.srcs/constrs_1/imports/constraints/Nexys-A7-100T-Master.xdc`. O bitstream é gerado pela GUI.
+- **Medição de timing e área:** `scripts/synth.ps1` roda síntese e implementação em modo batch (sem mexer no `.xpr`) e grava o resumo em `build/synth/<tag>/resumo.txt`.
+- **Reset:** o botão `CPU_RESETN` (ativo baixo) é invertido no `top_core` e força o próximo PC a 0. Registradores e RAM não são limpos. Na carga do FPGA o PC já começa em 0, então a placa roda sem apertar reset.
+
+## Organização do repositório
+
+```text
+vivado/processador_riscV.srcs/
+├── sources_1/new/          RTL e packages (alu_pkg, branch_pkg, func3_pkg, func7_pkg, mem_pkg, opcode_pkg)
+├── sources_1/imports/new/  program_bytes.mem e data.mem usados pelo projeto
+├── sim_1/new/              testbenches
+└── constrs_1/              constraints da Nexys A7
+software/                   programas (apps/), código comum (common/) e build_sw.ps1
+scripts/                    run_tb.ps1 (simulação), synth.ps1 (timing/área), build_tcc.ps1
+docs/                       documentação técnica (ver Sumário)
+tcc/                        texto do TCC em LaTeX
+```
+
+As demais pastas `vivado/processador_riscV.*` (`.runs`, `.sim`, `.cache`, ...) e `build/` são saídas geradas.
+
+## Limitações conhecidas
+
+Decisões de escopo, não defeitos (detalhes em [DOCUMENTACAO_PROJETO.md §8](docs/DOCUMENTACAO_PROJETO.md#8-decisões-de-escopo-e-questões-resolvidas)):
+
+- Sem traps, CSRs nem exceções: FENCE, ECALL, EBREAK e instruções inválidas viram NOP.
+- Acessos desalinhados (halfword/word) não são suportados e não geram trap; destinos de desvio só têm o bit 0 zerado.
+- Loads não leem a memória de instruções (Harvard).
+- `.data` é carregado só com o bitstream: o reset da CPU não o restaura.
+
+## Licença
+
+[MIT](LICENSE).
