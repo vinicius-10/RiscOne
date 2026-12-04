@@ -29,12 +29,12 @@ Alvo padrão: `xc7a100tcsg324-1`, clock de **100 MHz** (`create_clock -period 10
 
 Em `build/synth/<tag>/`: `resumo.txt` (WNS, TNS, Fmax estimada, área, latches, 5 piores caminhos e a pior folga por família), `familias.txt` / `familias_det.txt` (pior caminho de cada família — próximo PC com/sem leitura do RF, escrita no RF via RAM de dados ou não, store, MMIO — em uma linha e em detalhe; gerados por `scripts/familias.tcl`), `timing.rpt` (detalhe célula a célula dos 10 piores), `paths.rpt` (20 caminhos em tabela), `util_hier.rpt` (área por módulo), `methodology.rpt` (regras de boas práticas do Vivado; resumidas no `resumo.txt`), `vivado.log`.
 
-Avisos de methodology esperados neste projeto (não são o gargalo): `TIMING-18` (sem `set_input/output_delay` nos pinos de chaves/LEDs/botões, assíncronos por natureza), `HPDR-1` (direção dos pinos `JA` inout do PMOD) e `TIMING-16` (consequência do WNS negativo). `ULMTCS-2` (control sets demais) vem dos ~32 mil FFs da `data_memory` e deve sumir quando ela virar RAM.
+Avisos de methodology esperados neste projeto (não são o gargalo): `TIMING-18` (sem `set_input/output_delay` nos pinos de chaves/LEDs/botões, assíncronos por natureza), `HPDR-1` (direção dos pinos `JA` inout do PMOD) e `TIMING-16` (consequência do WNS negativo). `ULMTCS-2` (control sets demais) vinha dos ~32 mil FFs da antiga `data_memory`; desde 03/11/2026 ela é LUTRAM, então, se voltar a aparecer, investigue.
 
-**O programa carregado muda o resultado.** A IMEM é uma ROM com conteúdo conhecido na síntese, então o Vivado remove toda lógica que aquele programa nunca usa (com o programa de 5 instruções da placa, o PC ficou com 3 FFs). Por isso:
-- Para medir o **processador**, use `-App selftest` (padrão), que exercita quase todas as instruções. Compare sempre runs com o **mesmo** programa.
-- `-App placa` mede o que vai de fato para a placa (`.mem` de `sources_1/imports/new`). Use quando o objetivo for fechar timing de um programa específico.
-- Uma "melhora" que só aparece trocando de programa não é melhora de RTL.
+**O programa carregado muda o resultado.** A IMEM é uma ROM com conteúdo conhecido na síntese, então o Vivado remove toda lógica que aquele programa nunca usa (com um antigo programa de 5 instruções da placa, o PC ficou com 3 FFs). Por isso:
+- Para medir o **processador**, use `-App placa`: desde 03/11/2026 o programa da placa é o `autoteste_placa`, que usa as 37 instruções, e é com ele que estão as medições do TIMING.md desde então. O padrão do script ainda é `-App selftest` (não usa todas as instruções): passe `-App placa` explicitamente. Compare sempre runs com o **mesmo** programa.
+- Não espalhe `KEEP`/`DONT_TOUCH` pelo core para evitar a poda; meça com o `autoteste_placa`.
+- Uma "melhora" que só aparece trocando de programa não é melhora de RTL. A referência inicial (30/10) foi medida com o `selftest`: avise isso ao comparar com ela.
 
 O script não usa nem altera o `.xpr`. Os runs da GUI (`vivado/processador_riscV.runs/`) podem ser lidos, mas os números de referência vêm do `synth.ps1` (mesmo fluxo sempre).
 
@@ -67,10 +67,12 @@ Caminho típico de um monociclo (todos combinacionais em série num ciclo):
 
 ## Alavancas, da menos para a mais invasiva
 
-1. **Inferência de memória correta** (geralmente o maior ganho): arrays que viram FFs. Para continuar com leitura assíncrona, a forma inferível como LUTRAM é um array 1-D por faixa de byte, escrita síncrona simples, sem reset e sem lógica extra no array. Confirme no `util.rpt` (LUT as Memory sobe, Registers caem) e no `vivado.log` (mensagens de inferência de RAM).
-2. **Encurtar o caminho mantendo o comportamento:** comparador de branch dedicado em paralelo à ALU (feito em 04/11/2026); pré-calcular alvos/PC+4 (já existe somador separado); simplificar muxes de write-back e de operandos; decodificação mais rasa (sinais one-hot); evitar prioridade desnecessária (`if/else` encadeado vira cadeia — prefira `case` paralelo quando as condições são exclusivas).
+1. **Inferência de memória correta** (geralmente o maior ganho): arrays que viram FFs. Para continuar com leitura assíncrona, a forma inferível como LUTRAM é um array 1-D (na `data_memory`, de palavras de 32 bits com escrita por faixa de byte), escrita síncrona simples, sem reset e sem lógica extra no array. Confirme no `util.rpt` (LUT as Memory sobe, Registers caem) e no `vivado.log` (mensagens de inferência de RAM).
+2. **Encurtar o caminho mantendo o comportamento:** comparador de branch dedicado em paralelo à ALU (em cadeia única com o modo pelo `funct3` desde 21/11/2026); pré-calcular alvos/PC+4 (já existe somador separado); simplificar muxes de write-back e de operandos; decodificação mais rasa (sinais one-hot); evitar prioridade desnecessária (`if/else` encadeado vira cadeia — prefira `case` paralelo quando as condições são exclusivas).
 3. **Opções de ferramenta** (sem mudar RTL; registre como experimento): `synth_design -directive PerformanceOptimized`, `-retiming`, `place_design -directive Explore`, `phys_opt_design`, `route_design -directive Explore`. Para testar, edite o `run.tcl` gerado ou acrescente um parâmetro ao `synth.ps1` (e documente).
-4. **Mudanças de arquitetura** (sempre com `planejar-tarefa`): BRAM com leitura síncrona, pipeline (2–5 estágios), clock menor via MMCM (ex.: 50 MHz) quando o objetivo é só funcionar na placa.
+4. **Mudanças de arquitetura** (sempre com `planejar-tarefa`). **O core tem que continuar monociclo** (decisão de 04/11/2026): pipeline e memória em BRAM estão descartados para timing (não proponha). Clock menor via MMCM só em último caso, depois de esgotar as mudanças locais. O usuário decidiu ficar em 100 MHz sem PLL: ganho extra vira folga.
+
+**Antes de propor uma ideia, confira o que já foi testado** no TIMING.md (inclusive "o que não funcionou") e nas tags `exp/*`: hierarquia (core num módulo só ou submódulos), `max_fanout`, retiming, saída da ALU one-hot (pA) e reorganizar o fim do load (pC) já pioraram. Protótipos guardados: `exp/pB2` (deixado de lado em 04/12/2026, a reavaliar no fim) e `exp/dl3rg` (~113 MHz a 9 ns, plano adiado).
 
 **Não fazer:** `set_false_path`/`set_multicycle_path` para "esconder" caminhos reais; afrouxar o `create_clock` sem decisão do usuário; otimizar algo fora do caminho crítico; trocar várias estruturas de uma vez (não dá para saber o que ajudou).
 

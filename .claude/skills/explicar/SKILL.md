@@ -72,7 +72,7 @@ Sem outro texto entre ela e o parágrafo de abertura, monte a tabela de interfac
 
 | Direção | Nome | Largura/tipo | De onde vem / para onde vai | Significado |
 |---|---|---|---|---|
-| entrada | `rs1_data_i` | 32 bits | `decoder.register_file` | valor de rs1 |
+| entrada | `reg_data1_i` | 32 bits | `decoder` (banco de registradores) | valor de rs1 |
 | saída | `alu_result_o` | 32 bits | `write_back`, `data_memory` | resultado da operação |
 
 - **Módulo:** as portas reais (agrupe barramentos repetidos, ex.: `io_in0_i..io_in3_i`). Inclua `clk`/`reset` só se o bloco tiver estado.

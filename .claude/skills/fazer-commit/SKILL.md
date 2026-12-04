@@ -47,7 +47,7 @@ Use o nome da área afetada, sempre o mesmo para a mesma coisa:
 - Áreas transversais: `mmio` (mapa/periféricos), `timing` (medições, TIMING.md), `espec` (ESPEC_RV32I.md).
 - Testes: `tb_<nome>` (ex.: `test(tb_core): ...`); vários testbenches → `tb`.
 - Software: `sw` (comum) ou o nome do app (`selftest`, `autoteste_placa`, `leds`).
-- Scripts: `run_tb`, `synth`, `build_sw`. Skills: `skills`. Planos: `planos`.
+- Scripts: `run_tb`, `synth`, `build_sw`. Skills: `skills`. Planos: `planos`. Texto do TCC: `tcc` (`docs(tcc): …`, no worktree da branch `escrita`).
 - Mudança que cruza várias áreas: escolha a principal (ex.: `feat(mmio)` para RTL + tb + sw + docs da mesma mudança).
 
 ## Como separar os commits
@@ -68,7 +68,7 @@ Um commit = uma mudança lógica que faz sentido sozinha e passa nos testes.
 
 ## Fluxo
 
-1. **Regras e histórico:** `git log --oneline -10` (manter o estilo dos commits recentes) e `git branch --show-current`. Se estiver na `main`, pergunte se deve criar uma branch antes.
+1. **Regras e histórico:** `git log --oneline -10` (manter o estilo dos commits recentes) e `git branch --show-current`. O usuário trabalha sozinho: commite na branch atual (normalmente a `main`; o TCC fica na `escrita`). Não sugira branch nova nem PR; só crie se ele pedir.
 2. **Ver as mudanças:** `git status --short`, `git diff --stat`, `git diff` (e `git diff --staged` se já houver algo no índice). Sem mudanças → avise e pare; nunca faça commit vazio.
 3. **Planejar os commits:** agrupe os arquivos por mudança lógica (seção acima) e defina tipo, escopo e resumo de cada um.
 4. **Testes (portão):** se algum commit inclui `sources_1/new/` ou `sim_1/new/`, rode `powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1` (via PowerShell, não Git Bash). Se `software/` mudou, rode também `run_tb.ps1 tb_program -App <app>` para os apps afetados. Falhou → não faça commit; mostre o erro e pergunte. Falha de ambiente (ex.: "arquivo sendo usado por outro processo" no `xsim.dir`) → rode o testbench de novo antes de concluir que falhou. Commits só de docs/skills/scripts não exigem testes.

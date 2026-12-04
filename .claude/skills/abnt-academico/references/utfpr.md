@@ -52,7 +52,7 @@ integral das normas. Antes de alterar uma referência por causa deles, confira n
 ## 3. O documento é LaTeX (template `utfpr.cls`, Overleaf)
 
 Esta seção vale quando o trabalho usa o **template LaTeX da UTFPR** (abnTeX2 + `utfpr.cls`,
-versão 3.0, DACOM/UTFPR-CP), local ou no Overleaf (ex.: via MCP `overleaf-mcp-rt`). Nesses casos,
+versão 3.0, DACOM/UTFPR-CP), local ou no Overleaf (ex.: via MCP `overleaf`). Nesses casos,
 ignorar as instruções de Word/.docx/track changes do `SKILL.md`.
 
 ### O que a classe já faz sozinha: NÃO ajustar à mão
@@ -86,6 +86,9 @@ Não inserir `\vspace`, `\setlength`, mudanças de fonte ou espaçamento para "c
   `\fonte{Adaptado de \citeonline[p.~42]{chave}}`. **Não pôr ponto final**: a classe põe.
 - **Siglas**: `\acro{SIGLA}{Forma longa}` em `PreTexto/lista-acronimos.tex`; no texto `\ac{SIGLA}`
   (1ª vez forma longa + sigla), `\acs{}` só sigla. Só entram na lista as usadas.
+  **No TCC deste repositório (RiscOne), vale a skill `escrever-tcc`:** a 1ª ocorrência é
+  `Nome em português (\acs{X}, do inglês \acl{X})` e depois só `\acs{X}`; não usar `\ac{}`.
+  Lá também não existe `\todo{}`: pendência vira comentário no Overleaf ou `\textcolor{red}{[PENDENTE: …]}`.
 - **Palavras-chave** em `variaveis.tex`, acentos no formato antigo (`\'a`, `\c{c}`) por
   limitação do template; separação por ponto e vírgula é automática.
 - `\advisor` não existe na classe (quebra a compilação).
