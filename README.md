@@ -41,9 +41,28 @@ Processador RISC-V RV32I monociclo em SystemVerilog, feito como Trabalho de Conc
 
 ## Documentação
 
-O RTL em `vivado/processador_riscV.srcs/sources_1/new/` é a fonte da verdade. A [ESPEC_RV32I.md](docs/ESPEC_RV32I.md) é atualizada junto com ele e é o melhor ponto de partida para entender o datapath em detalhe. O texto do TCC (LaTeX, modelo UTFPR/abnTeX2) fica em [`tcc/`](tcc/).
+Esses repositório esta organizado de modo a facilitar o desenvolviento e replicação, nele há as configuraçõas para claude code utilizadas, estrutura co mrelatorio para compração, a docuemtnação de desenvolviento, scripts auxiliares, software de compilação, copias do laxtex, e o RTL, de acordo com a seguinte organização:
+
+```text
+RiscOne
+├── .claude/ (skil, permisoes e configurações do claude)
+├── comparacao/ (relatorio de todos os demias nucleos utilizado para comparação)
+├── docs/ (documentação de desenvolviemnto do prejto)
+├── scripts/ (scripts auxiliares para o projeto)
+    ├── run_tb.ps1 (compila e rod simulação dos 10 testbench)
+    ├── synth.ps1 (obten relatorio do RTL)
+    ├── familias.tcl (separa o relatorio em grupos, auxiliar do synth.ps1)
+    └── build_tcc.ps1 (compila o latex de tcc/ com TeX live 2021)
+├── software ( compialdor e preogrmas de teste)
+    ├── build_sw.ps1 (compilador de c para os dois .mem (progrma e dados)
+    ├── comon/ ( arquivos comun a todso os progrmas, como configuração do mmio, pilha, chamda da main e biliotecas)
+    └── App/ (os progrmas em c)
+├── tcc/ ( O latex da monografia)
+└── vivado/ (RTL do projeto)
+```
 
 ## Arquitetura
+O RTL desse projeto esta organizado na seguinte estrutura:
 
 ```text
 top_core (pinos da Nexys A7)
