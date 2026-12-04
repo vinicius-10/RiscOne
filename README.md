@@ -1,5 +1,13 @@
 # RiscOne — processador RISC-V RV32I monociclo
 
+![Linguagem](https://img.shields.io/badge/Linguagem-SystemVerilog-orange)
+![ISA](https://img.shields.io/badge/ISA-RV32I-informational)
+![FPGA](https://img.shields.io/badge/FPGA-Nexys%20A7--100T-red)
+![Ferramenta](https://img.shields.io/badge/Vivado-2025.2-lightgrey)
+![Status do Projeto](https://img.shields.io/badge/Status-Em%20desenvolvimento-yellow)
+![Tipo](https://img.shields.io/badge/Tipo-Acadêmico-blue)
+![Licença](https://img.shields.io/badge/Licença-MIT-green)
+
 Processador RISC-V RV32I monociclo em SystemVerilog, feito como Trabalho de Conclusão de Curso, para a placa Digilent Nexys A7-100T (FPGA Artix-7 `xc7a100tcsg324-1`).
 
 - **100 MHz fechados** após o roteamento (WNS +0,091 ns; ~1160 LUTs, 98 FFs, nenhuma BRAM). Histórico em [TIMING.md](docs/TIMING.md).
