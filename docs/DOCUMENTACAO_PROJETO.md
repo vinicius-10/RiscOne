@@ -150,7 +150,7 @@ Estas são decisões que podem ser observadas na implementação atual; não há
 
 ```text
 README.md
-CLAUDE.md                # guia para o Claude Code
+.claude/CLAUDE.md        # guia para o Claude Code (skills em .claude/skills/)
 docs/
 ├── ESPEC_RV32I.md       # spec RV32I alinhada ao RTL (controle, interfaces, ligações)
 └── DOCUMENTACAO_PROJETO.md # requisitos, decisões, validação e questões em aberto
