@@ -191,11 +191,11 @@ Testbenches em `sim_1/new/`: `tb_core.sv` (sistema completo), `tb_program.sv` (p
 
 ## 7. Validação registrada e limites
 
-O repositório contém testbenches dos blocos principais e o testbench de sistema `tb_core`, todos executáveis com `scripts/run_tb.ps1` (9/9 passando em 30/10/2026, xsim 2025.2).
+O repositório contém testbenches dos blocos principais e o testbench de sistema `tb_core`, e o `tb_program` (roda o `selftest` em C no `core`), todos executáveis com `scripts/run_tb.ps1` (10/10 passando em 07/12/2026, xsim 2025.2).
 
 `tb_core` monta no próprio testbench um programa que cobre as 37 instruções do escopo, acessos MMIO de byte/halfword/word e instruções inválidas (`MUL`, `SLLI` com `imm[11:5]` inválido, `JALR` com `funct3 ≠ 000`, `ECALL`, `FENCE`). Ele verifica, instrução a instrução, o registrador destino, a RAM, as saídas MMIO e o próximo PC. Palavras logo após desvios tomados são armadilhas que falham se executadas.
 
-Síntese, implementação e validação física na placa não foram verificadas por esta documentação.
+Área e timing medidos em síntese e implementação estão em `docs/TIMING.md`. Em 01/12/2026 o RTL foi testado na placa com o `autoteste_placa` e a calculadora, e os dois funcionaram. A validação na placa da versão final do TCC ainda não foi feita.
 
 ## 8. Decisões de escopo e questões resolvidas
 
