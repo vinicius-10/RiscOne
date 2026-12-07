@@ -34,6 +34,8 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 Copy-Item -Path (Join-Path $Src '*') -Destination $Out -Recurse -Force
 
 $env:PATH = $TexBin + ';' + $env:PATH
+# Sem isso o log quebra linhas em 79 colunas e um caminho longo separa o "arquivo:linha:" do erro.
+$env:max_print_line = '10000'
 
 Push-Location $Out
 try {
@@ -61,7 +63,8 @@ try {
     # Resumo a partir do log final.
     $log = Get-Content 'main.log' -Encoding Default
     $max = if ($ShowLog) { [int]::MaxValue } else { 15 }
-    $errors = $log | Select-String -Pattern '^(\./)?[^:\s]+\.tex:\d+:|^! ' | Select-Object -ExpandProperty Line -Unique
+    # -file-line-error: "arquivo:linha: msg" em qualquer arquivo (.tex, .bbl, .sty, .cls; caminho absoluto com d:/).
+    $errors = $log | Select-String -Pattern '^([A-Za-z]:)?[^:\s]+:\d+: |^! ' | Select-Object -ExpandProperty Line -Unique
     $undef  = $log | Select-String -Pattern '^LaTeX Warning: (Reference|Citation) ' | Select-Object -ExpandProperty Line -Unique
     $over   = $log | Select-String -Pattern '^Overfull \\hbox' | Select-Object -ExpandProperty Line
     $bibW   = Get-Content 'bibtex.txt' -ErrorAction SilentlyContinue | Select-String -Pattern '^Warning--|error message' | Select-Object -ExpandProperty Line
