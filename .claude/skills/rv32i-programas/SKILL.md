@@ -27,7 +27,7 @@ O alvo é **RV32I puro, monociclo, Harvard, sem CSRs/traps**. Código que seria 
 | `0x4000_000C` | `IO_OUT(3)`: livre | E (lê 0) |
 | `0x4000_0010` | `IO_IN(0)` = `SWITCHES` `[15:0]` | L |
 | `0x4000_0014` | `IO_IN(1)` = `BUTTONS` `{BTND,BTNR,BTNL,BTNU,BTNC}` | L |
-| `0x4000_0018` | `IO_IN(2)` = `PMOD_ROW`: linhas `[3:0]` | L |
+| `0x4000_0018` | `IO_IN(2)` = `PMOD_ROW`: linhas `[3:0]` (`PULLUP` no XDC: sem módulo leem `1111`) | L |
 | `0x4000_001C` | `IO_IN(3)`: livre (lê 0) | L |
 
 - IMEM e DMEM começam ambas em 0 (Harvard). **Constantes, strings, tabelas de `switch` e de ponteiros de função precisam estar na DMEM** — o `software/common/link.ld` já coloca `.rodata` lá. Em `.S`, nunca ponha dados em `.text` esperando lê-los com `lw`: declare-os em `.data` ou `.section .rodata`.
@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\software\build_sw.ps1 <nome> -Install
 ```
 
 - Saídas em `software/build/<nome>/`: `.lst` (disassembly intercalado com o C), `.map`, `program_bytes.mem` (instrução comentada por linha), `data.mem`.
-- `tb_program` passa se `main` retornou 0; falha em timeout (200k ciclos), em instrução indefinida (salto para fora do programa) ou com `a0 ≠ 0`. Programas que nunca retornam (ex.: `leds`) dão timeout — isso é esperado; valide-os na placa.
+- `tb_program` passa se `main` retornou 0; falha em timeout (200k ciclos), em instrução indefinida (salto para fora do programa) ou com `a0 ≠ 0`. Programas que nunca retornam (ex.: `leds`, `autoteste_perifericos`, este validado pelo `tb_autoteste`) dão timeout — isso é esperado; valide-os na placa.
 - `-Install` sobrescreve os `.mem` usados pela síntese/GUI (faz backup em `software/build/_backup/`). Só rode quando o usuário pedir.
 - Para cobrir algo novo do hardware via C, acrescente um grupo em `software/apps/selftest/main.c` (é o que o `run_tb.ps1` roda por padrão).
 

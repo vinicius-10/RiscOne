@@ -59,6 +59,8 @@ O top conecta switches, cinco botões, LEDs, display de sete segmentos e pinos P
 | `0x4000_0018` | `io_in2` | — | Linhas PMOD `[3:0]` |
 | `0x4000_001C` | `io_in3` | — | livre (lê 0) |
 
+As linhas do PMOD (`JA7`–`JA10`) têm `PULLUP` no XDC: sem módulo ligado leem `1111` (nenhuma tecla, como no PmodKYPD).
+
 O espaço MMIO é identificado por `addr[31:28] == 4'h4`; o offset do registrador usa `addr[5:2]`. A RAM ocupa os endereços baixos válidos, limitados pela profundidade parametrizada.
 
 ## 3. Arquitetura atual
@@ -158,7 +160,7 @@ scripts/run_tb.ps1       # roda os testbenches no xsim
 software/
 ├── build_sw.ps1        # compila apps/<app> com riscv-gcc -> program_bytes.mem / data.mem
 ├── common/             # crt0.S, link.ld, mmio.h, libc_min.c
-├── apps/               # selftest (autoteste em C, roda no tb_program), leds (demo da placa)
+├── apps/               # selftest (autoteste em C, roda no tb_program), autoteste_placa, autoteste_perifericos, calculadora, leds
 └── build/              # saída da compilação, por app (ignorada pelo git)
 vivado/                  # projeto do Vivado (manter o .xpr e as pastas juntos, com estes nomes)
 ├── processador_riscV.xpr
@@ -177,7 +179,7 @@ vivado/                  # projeto do Vivado (manter o .xpr e as pastas juntos, 
 
 Arquivos RTL principais em `sources_1/new/`: `top_core.sv`, `core.sv`, `search.sv`, `instruction_memory.sv`, `decoder.sv`, `control_unit.sv`, `register_file.sv`, `imm_gen.sv`, `execution.sv`, `alu.sv`, `data_memory.sv`, `write_back.sv` e packages `alu_pkg.sv`, `branch_pkg.sv`, `func3_pkg.sv`, `func7_pkg.sv`, `mem_pkg.sv`, `opcode_pkg.sv`.
 
-Testbenches em `sim_1/new/`: `tb_core.sv` (sistema completo), `tb_program.sv` (programa C compilado), `tb_alu.sv`, `tb_data_memory.sv`, `tb_decoder.sv`, `tb_execution.sv`, `tb_instruction_fetch.sv`, `tb_register_file.sv`, `tb_control_unit.sv`, `tb_write_back.sv`.
+Testbenches em `sim_1/new/`: `tb_core.sv` (sistema completo), `tb_program.sv` (programa C compilado), `tb_autoteste.sv` (autoteste de periféricos), `tb_alu.sv`, `tb_data_memory.sv`, `tb_decoder.sv`, `tb_execution.sv`, `tb_instruction_fetch.sv`, `tb_register_file.sv`, `tb_control_unit.sv`, `tb_write_back.sv`.
 
 ## 6. Convenções observadas no código
 
@@ -191,7 +193,7 @@ Testbenches em `sim_1/new/`: `tb_core.sv` (sistema completo), `tb_program.sv` (p
 
 ## 7. Validação registrada e limites
 
-O repositório contém testbenches dos blocos principais e o testbench de sistema `tb_core`, e o `tb_program` (roda o `selftest` em C no `core`), todos executáveis com `scripts/run_tb.ps1` (10/10 passando em 07/12/2026, xsim 2025.2).
+O repositório contém testbenches dos blocos principais e o testbench de sistema `tb_core`, o `tb_program` (roda o `selftest` em C no `core`) e o `tb_autoteste` (roda o `autoteste_perifericos` com chaves, botões e teclado do PMOD simulados), todos executáveis com `scripts/run_tb.ps1` (11/11 passando em 07/12/2026, xsim 2025.2).
 
 `tb_core` monta no próprio testbench um programa que cobre as 37 instruções do escopo, acessos MMIO de byte/halfword/word e instruções inválidas (`MUL`, `SLLI` com `imm[11:5]` inválido, `JALR` com `funct3 ≠ 000`, `ECALL`, `FENCE`). Ele verifica, instrução a instrução, o registrador destino, a RAM, as saídas MMIO e o próximo PC. Palavras logo após desvios tomados são armadilhas que falham se executadas.
 

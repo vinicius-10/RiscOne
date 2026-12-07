@@ -56,12 +56,17 @@ $Tests = [ordered]@{
     tb_program           = Src $Sim   tb_program           @('alu', 'control_unit', 'imm_gen', 'register_file',
                                                              'decoder', 'execution', 'instruction_memory',
                                                              'search', 'data_memory', 'write_back', 'core')
+    # Autoteste de perifericos (software/apps/autoteste_perifericos): LEDs, display, botoes, chaves, PMOD.
+    tb_autoteste         = Src $Sim   tb_autoteste         @('alu', 'control_unit', 'imm_gen', 'register_file',
+                                                             'decoder', 'execution', 'instruction_memory',
+                                                             'search', 'data_memory', 'write_back', 'core')
 }
 
 # Testbenches que usam um programa compilado (software/build_sw.ps1) em vez dos
 # .mem de sources_1/imports/new. O programa e recompilado antes de simular.
 $Programs = @{
-    tb_program = $App
+    tb_program   = $App
+    tb_autoteste = 'autoteste_perifericos'
 }
 
 if ($List) { $Tests.Keys; exit 0 }

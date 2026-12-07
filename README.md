@@ -159,7 +159,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1 tb_alu     # um (o
 powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1 -List      # nomes disponíveis
 ```
 
-São 10 testbenches: um por bloco (`tb_alu`, `tb_control_unit`, `tb_data_memory`, `tb_decoder`, `tb_execution`, `tb_instruction_fetch`, `tb_register_file`, `tb_write_back`), o de sistema `tb_core`, que roda no core um programa cobrindo as 37 instruções, o MMIO e instruções inválidas, e o `tb_program`, que compila um programa C e o executa até o fim. Os logs ficam em `build/sim/<tb>/`.
+São 11 testbenches: um por bloco (`tb_alu`, `tb_control_unit`, `tb_data_memory`, `tb_decoder`, `tb_execution`, `tb_instruction_fetch`, `tb_register_file`, `tb_write_back`), o de sistema `tb_core`, que roda no core um programa cobrindo as 37 instruções, o MMIO e instruções inválidas, o `tb_program`, que compila um programa C e o executa até o fim, e o `tb_autoteste`, que roda o `autoteste_perifericos` simulando chaves, botões e um teclado no PMOD e confere LEDs e display. Os logs ficam em `build/sim/<tb>/`.
 
 ## Como compilar um programa
 
@@ -169,6 +169,7 @@ Os programas ficam em [`software/apps/`](software/apps/) e o código comum (star
 |---|---|
 | `selftest` | autoteste em C para simulação |
 | `autoteste_placa` | autoteste que usa as 37 instruções; programa instalado na placa |
+| `autoteste_perifericos` | autoteste do `autoteste_placa` + vetores do caminho crítico + LEDs, display, chaves, botões e PMOD; repete com BTNC e tem modo contínuo (BTNU/BTND) |
 | `calculadora` | soma, subtração, multiplicação e divisão de dois números de 8 bits lidos das chaves, resultado no display |
 | `leds` | demonstração simples: LEDs seguem as chaves |
 | `asm_exemplo` | modelo de programa em assembly puro |
