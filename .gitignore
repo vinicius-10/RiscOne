@@ -49,3 +49,6 @@ artigos/
 # Arquivo de anotação sobre o projeto (não versionar)
 Notas.md
 andamento/
+
+# Relatório de tempo de execução gerado pelo Vivado (não versionar)
+dfx_runtime.txt
