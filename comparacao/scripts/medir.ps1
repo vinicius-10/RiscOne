@@ -75,6 +75,16 @@ synth_design -top $($cfg.Top) -part $Part$genOpt$incOpt$defOpt
 $impl
 report_timing_summary -max_paths 10 -file timing.rpt
 report_timing -max_paths 20 -nworst 1 -path_type summary -file paths.rpt
+# periodo minimo de cada caminho = periodo * (requisito - slack) / requisito: vale tambem para os
+# caminhos de meio ciclo (borda de descida), em que o requisito e metade do periodo
+set tmin 0; set treq 0
+foreach p [get_timing_paths -setup -max_paths 500 -nworst 1] {
+    set req [get_property REQUIREMENT `$p]; set slk [get_property SLACK `$p]; set clk [get_property ENDPOINT_CLOCK `$p]
+    if {`$req eq {} || `$slk eq {} || `$clk eq {} || `$req <= 0} { continue }
+    set t [expr {[get_property PERIOD `$clk] * (`$req - `$slk) / `$req}]
+    if {`$t > `$tmin} { set tmin `$t; set treq `$req }
+}
+set f [open fmax.txt w]; puts `$f "`$tmin `$treq"; close `$f
 report_utilization -file util.rpt
 report_utilization -hierarchical -hierarchical_depth 4 -file util_hier.rpt
 report_power -file power.rpt
@@ -133,7 +143,18 @@ while ($i -ge 0 -and $i -lt $t.Count -and $t[$i] -notmatch '^\s+-?[\d.]+\s+-?[\d
 $v = ($t[$i].Trim() -split '\s+')
 $wns = [double]$v[0]; $tns = [double]$v[1]; $failEp = [int]$v[2]; $totEp = [int]$v[3]
 $whs = [double]$v[4]; $ths = [double]$v[5]; $failHold = [int]$v[6]
+# Fmax pelo pior periodo minimo entre os caminhos (fmax.txt, do Tcl); sem ele, a conta de ciclo inteiro
 $fmax = if ($period) { [math]::Round(1000 / ($period - $wns), 1) } else { $null }
+$fmaxReq = $period
+$ff = Join-Path $Out 'fmax.txt'
+if (Test-Path $ff) {
+    $fv = (Get-Content $ff -Raw).Trim() -split '\s+'
+    $tmin = [double]::Parse($fv[0], [Globalization.CultureInfo]::InvariantCulture)
+    if ($tmin -gt 0) {
+        $fmax = [math]::Round(1000 / $tmin, 1)
+        $fmaxReq = [double]::Parse($fv[1], [Globalization.CultureInfo]::InvariantCulture)
+    }
+}
 $noClock = [bool]($t | Where-Object { $_ -match 'There are \d+ register/latch pins with no clock' -and $_ -notmatch 'There are 0 ' })
 $unconst = ($t | Where-Object { $_ -match 'There are (\d+) pins? that are not constrained for maximum delay' } | ForEach-Object { if ($_ -match 'There are (\d+)') { [int]$Matches[1] } } | Select-Object -First 1)
 
@@ -209,7 +230,7 @@ $m = [ordered]@{
     Etapa = $(if ($SynthOnly) { 'synth' } else { 'route' }); Final = [bool]$Final; Part = $Part; Top = $cfg.Top
     Tempo_total_s = [math]::Round($sw.Elapsed.TotalSeconds, 1)
     Periodo_ns = $period; WNS_ns = $wns; TNS_ns = $tns; Endpoints_violando = $failEp; Endpoints_total = $totEp
-    WHS_ns = $whs; THS_ns = $ths; Hold_violando = $failHold; Fmax_MHz = $fmax
+    WHS_ns = $whs; THS_ns = $ths; Hold_violando = $failHold; Fmax_MHz = $fmax; Fmax_requisito_ns = $fmaxReq
     Pinos_sem_restricao_max = $unconst; Registradores_sem_clock = $noClock
     Caminho_critico = $crit; Area = $area; Potencia = $pw; Potencia_componentes = $pwDet
     Etapas = $etapas; Memoria_pico_MB = $peak
@@ -220,7 +241,7 @@ $m = [ordered]@{
 
 $r = New-Object System.Collections.Generic.List[string]
 $r.Add("$($cfg.Nome)  |  tag $Tag  |  $($m.Etapa)  |  $($m.Tempo_total_s) s  |  pico $peak MB")
-$r.Add(('Timing: periodo {0} ns | WNS {1} | TNS {2} | violando {3}/{4} | WHS {5} | THS {6} | Fmax {7} MHz' -f $period, $wns, $tns, $failEp, $totEp, $whs, $ths, $fmax))
+$r.Add(('Timing: periodo {0} ns | WNS {1} | TNS {2} | violando {3}/{4} | WHS {5} | THS {6} | Fmax {7} MHz (caminho limitante com requisito de {8} ns)' -f $period, $wns, $tns, $failEp, $totEp, $whs, $ths, $fmax, $fmaxReq))
 $r.Add(('Caminho critico: {0} ns (logica {1} / rota {2}) niveis {3}' -f $crit.Atraso, $crit.Logica, $crit.Roteamento, $crit.Niveis))
 $r.Add("   de:   $($crit.Origem)"); $r.Add("   para: $($crit.Destino)")
 $r.Add(('Area: LUTs {0} (logica {1}, LUTRAM {2}) | FFs {3} | latches {4} | F7 {5} | F8 {6} | CARRY4 {7} | Slices {8} | BRAM {9} | DSP {10} | IOB {11}' -f $area.LUTs, $area.LUT_logica, $area.LUTRAM, $area.FFs, $area.Latches, $area.F7, $area.F8, $area.CARRY4, $area.Slices, $area.BRAM, $area.DSP, $area.IOB))
