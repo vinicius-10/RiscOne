@@ -37,10 +37,15 @@
 int run_tests(void);       /* grupos.c: grupos 1-11 */
 int stress_critico(void);  /* critico.S: grupos 12-15 */
 
-/* Iteracoes da espera por digito (~0,4 ms a 100 MHz: ~300 Hz de varredura).
+/* Iteracoes da espera por digito (~1 ms a 100 MHz: ~125 Hz de varredura).
  * g_espera[0] e um marcador ("ESPE") para o tb_autoteste achar a variavel na
  * DMEM e reduzir a espera na simulacao. */
-volatile uint32_t g_espera[2] = { 0x45535045u, 6000u };
+volatile uint32_t g_espera[2] = { 0x45535045u, 16000u };
+
+/* Iteracoes com o display apagado antes de trocar de digito (~3 us). Os anodos
+ * sao chaveados por transistores que demoram alguns us para desligar: sem essa
+ * pausa, o digito anterior acende um pouco com os segmentos do seguinte. */
+#define ESPERA_APAGADO 50u
 
 /* Segmentos ativos em 1: bit 0 = a ... bit 6 = g, bit 7 = ponto (a placa usa
  * nivel 0, a inversao e feita na escrita). */
@@ -184,6 +189,8 @@ int main(void)
         /* Um digito do display e uma coluna do teclado por volta. As linhas so
          * sao lidas depois da espera, com a coluna ja estavel. */
         PMOD_COL = ~(1u << col) & 0xFu;
+        SEG7 = 0xFFFFu;                       /* anodos e catodos desligados */
+        espera(ESPERA_APAGADO);
         SEG7 = ((~(1u << d) & 0xFFu) << 8) | (~(uint32_t)tela[d] & 0xFFu);
         espera(g_espera[1]);
 
