@@ -83,6 +83,9 @@ module tb_instruction_fetch;
         .pc_write_i (pc_write_i),
         .pc_branch_i(pc_branch_i),
         .reset_i     (reset_i),
+        .imem_we_i   (1'b0),        // escrita na IMEM: coberta pelo tb_core
+        .imem_waddr_i('0),
+        .imem_wdata_i('0),
         .instr_o    (instr_o),
         .pc_o       (pc_o),
         .pc_next    (pc_next)
