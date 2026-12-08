@@ -11,6 +11,8 @@
     .\scripts\synth.ps1 -Tag teste -PlaceDirective Explore -RouteDirective Explore   # diretivas da ferramenta
     .\scripts\synth.ps1 -Tag teste -MaxEffort # esforco maximo (= estrategia Performance_ExplorePostRoutePhysOpt
                                               #   da GUI com opt_design ExploreWithRemap)
+    .\scripts\synth.ps1 -Tag base -SaveDcp    # grava tambem o checkpoint roteado (top_core_routed.dcp),
+                                              #   base do scripts/trocar_programa.ps1
     .\scripts\synth.ps1 -Compare              # tabela com o historico de execucoes
     .\scripts\synth.ps1 -Tag base -ParseOnly  # refaz o resumo de um run existente (sem Vivado)
 
@@ -33,6 +35,7 @@ param(
     [switch]$MaxEffort,          # opt ExploreWithRemap, place/phys_opt/route Explore e phys_opt depois do route
     [switch]$Compare,
     [switch]$ParseOnly,          # rele os relatorios de build/synth/<Tag> sem rodar o Vivado
+    [switch]$SaveDcp,            # grava build/synth/<Tag>/top_core_routed.dcp (base do trocar_programa.ps1)
     # Programa carregado nas memorias. A sintese otimiza o core PARA ESSE PROGRAMA (a IMEM e
     # uma ROM conhecida): programa pequeno => logica nao usada e removida e o resultado nao
     # representa o processador. 'placa' = .mem de sources_1/imports/new (o que vai para a placa);
@@ -101,6 +104,7 @@ place_design$(Directive $PlaceDirective)
 $physOptCmd
 route_design$(Directive $RouteDirective)
 $postRoutePhysOpt
+$(if ($SaveDcp) { "write_checkpoint -force ${Top}_routed.dcp" })
 "@ }
 
 $tcl = @"
