@@ -60,11 +60,18 @@ $Tests = [ordered]@{
     tb_autoteste         = Src $Sim   tb_autoteste         @('alu', 'control_unit', 'imm_gen', 'register_file',
                                                              'decoder', 'execution', 'instruction_memory',
                                                              'search', 'data_memory', 'write_back', 'core')
+    # Programa (-App) no top_core, conferido pelos LEDs (0xA5A5). O mesmo testbench roda no
+    # netlist funcsim do checkpoint com o programa trocado (scripts/trocar_programa.ps1 -Sim).
+    tb_netlist_program   = Src $Sim   tb_netlist_program   @('alu', 'control_unit', 'imm_gen', 'register_file',
+                                                             'decoder', 'execution', 'instruction_memory',
+                                                             'search', 'data_memory', 'write_back', 'core',
+                                                             'top_core')
 }
 
 # Testbenches que usam um programa compilado (software/build_sw.ps1) em vez dos
 # .mem de sources_1/imports/new. O programa e recompilado antes de simular.
 $Programs = @{
+    tb_netlist_program = $App
     tb_program   = $App
     tb_autoteste = 'autoteste_perifericos'
 }
