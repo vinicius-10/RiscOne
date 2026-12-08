@@ -204,6 +204,7 @@ module tb_core;
     // Montagem do programa
     // ------------------------------------------------------------------
     logic [31:0] x1_jal;   // valor de x1 apos o JAL (usado nos testes MMIO)
+    logic [31:0] imem_w;   // palavra gravada na IMEM pelo SW (teste da janela)
 
     task automatic build_program();
         int a;
@@ -376,6 +377,26 @@ module tb_core;
                enc_sh(7'h20, 1, 1, 3'b001, 22), 22, 32'd0);
         reg_op("jalr x23, 0(x5) com funct3=001 (invalida)",
                enc_i(JALR, 0, 5, 3'b001, 23), 23, 32'd7);
+
+        // ---------------- Escrita na IMEM (janela 0x2000_0000) ----------------
+        // SW na janela grava a palavra na IMEM (endereco = offset na janela).
+        // A IMEM tem NOP na posicao alvo: a instrucao gravada so roda se a
+        // escrita aconteceu. O alvo fica 2 posicoes depois do SW: a palavra do
+        // PC + 4 ja e registrada na mesma borda da escrita (le o valor antigo).
+        // Loads na janela leem 0 e SB na janela e ignorado (so SW grava).
+        reg_op("lui  x30, 0x20000",        enc_u(LUI, 20'h20000, 30), 30, 32'h2000_0000);
+        imem_w = enc_i(OPI, 77, 0, 3'b000, 9);                       // addi x9, x0, 77
+        reg_op("lui  x31, %hi(addi x9,x0,77)", enc_u(LUI, imem_w[31:12] + imem_w[11], 31), 31,
+               {imem_w[31:12] + imem_w[11], 12'h0});
+        reg_op("addi x31, x31, %lo(...)",  enc_i(OPI, int'($signed(imem_w[11:0])), 31, 3'b000, 31), 31, imem_w);
+        a = here() + 8;                                              // endereco do alvo
+        add("sw   x31, alvo(x30) -> IMEM", enc_s(a, 31, 30, 3'b010), K_NONE);
+        reg_op("lw   x29, alvo(x30) (janela IMEM: le 0)", enc_i(LD, a, 30, 3'b010, 29), 29, 32'h0);
+        add("addi x9, x0, 77 (gravada por SW; IMEM tinha NOP)", NOP, K_REG, 9, 32'd77);
+        a = here() + 8;
+        add("sb   x13, alvo(x30) (ignorado)", enc_s(a, 13, 30, 3'b000), K_NONE);
+        add("nop", NOP, K_NONE);
+        reg_op("addi x9, x9, 1 (intacta apos SB)", enc_i(OPI, 1, 9, 3'b000, 9), 9, 32'd78);
 
         // ---------------- Fim ----------------
         add("halt: jal x0, 0", enc_j(0, 0), K_HALT, 0, 0, 0, 1, 0);
