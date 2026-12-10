@@ -70,6 +70,7 @@ Sempre compare runs com o **mesmo programa** (coluna Programa): a síntese otimi
 | 2026-12-10 | lit_pA, lit_pB, lit_pB2, lit_pC (protótipos) | placa | pA/pB/pB2/pC refeitos sobre `lit_base`, estratégia da impl_6 | −0,225 a −0,597 | | 1777–1875 | 876 | 99–112 | 0 | **todos piores**; ver seção "Rodada de 10/12/2026" |
 | 2026-12-10 | lit_dsel, lit_dsub, lit_pB2sub, lit_ad, lit_waddr (protótipos) | placa | decodificação rasa e somador próprio para a escrita da IMEM, estratégia da impl_6 | −0,743 a +0,046 | | 1842–1935 | 876 | 99–111 | 0 | **nenhum ganha**; o melhor (`lit_ad`) empata com a base. Ver "Rodada de 10/12/2026" |
 | 2026-12-10 | lit_rb (protótipo) | placa | barramento de resultados: `AUIPC` pelo somador do alvo, `PC+4` direto no write-back, sem o mux A da ALU (plano `docs/planos/2026-12-10-barramento-resultados.md`) | −0,775 | 92,8 | 1993 | 876 | 108 | 0 | **não entra**: −0,82 ns e +118 LUTs contra `lit_base` |
+| 2026-12-10 | lit_rf2 (protótipo) | placa | duas cópias do banco de registradores (ALU/dado do store × comparador/endereço/`JALR`), estratégia da impl_6 | +0,008 | 100,1 | 1942 | 920 | 99 | 0 | **não entra**: empata com `lit_base` e gasta +67 LUTs |
 | 2026-12-08 | protoC / _sel / _max (protótipo C) | placa / selftest | IMEM LUTRAM gravável (outra implementação da P1b) + `STARTUPE2` + flash QSPI no `out3`/`in3` (branch `worktree-agent-a76d82c6d8d472236`) | −0,472 / −0,472 / −0,025 | 95,5 / 99,8 | 1861 / 1861 / 1902 | 876 | 102 | 0 | sem poda; mesmo crítico da P1b. A diferença para o p1b (~0,27 ns) é de placement entre duas implementações equivalentes |
 
 **Ruído de placement (03/11/2026):** o fluxo é determinístico para a mesma entrada (`base_mmio` = `addr_dedicado`), mas netlists quase iguais (`mmio_sem_leitura` × `mmio_somente_escrita`, 2 LUTs de diferença) deram WNS 0,47 ns diferentes. Diferenças de WNS abaixo de ~0,5 ns não provam melhora ou piora de RTL.
@@ -123,6 +124,19 @@ Plano `docs/planos/2026-12-10-barramento-resultados.md`. `AUIPC` passa a usar o 
 
 - **Não entra.** Em vez de economizar LUTs, gastou 118 a mais.
 - **Próximo PC** foi a família que mais piorou (−1,06 ns). Era o risco apontado no plano: o `write_back` passa a carregar a saída do somador do alvo, que alimenta o mux do próximo PC e a IMEM.
+- Medido só na impl_6, uma vez.
+
+### Duas cópias do banco de registradores
+
+Cópia A para a ALU e o dado do store; cópia B para o comparador dos desvios, o somador do endereço (com as flags de região) e a base do `JALR`. Escrita igual nas duas, com `DONT_TOUCH` para a síntese não fundi-las. Testbenches 12/12 (o `tb_execution` do protótipo liga as portas novas aos mesmos sinais).
+
+| Tag | WNS (ns) | LUTs | LUTRAM | próximo PC | load | ALU → RF | store |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| lit_base | +0,047 | 1875 | 876 | +0,287 (11) | +0,047 (12) | +0,213 (9) | +0,331 (8) |
+| lit_rf2 | +0,008 | 1942 | 920 | +0,011 (9) | +0,273 (12) | +0,008 (17) | +1,832 (7) |
+
+- **Empata com a base** (−0,04 ns, ruído) e gasta 67 LUTs a mais (44 de LUTRAM). Não entra.
+- O store ganhou 1,5 ns e o load 0,23 ns, mas o próximo PC e a ALU perderam o mesmo tanto e continuam no limite.
 - Medido só na impl_6, uma vez.
 
 ## Nota para o TCC: o caminho crítico muda com a estratégia de implementação
