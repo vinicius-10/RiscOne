@@ -7,6 +7,7 @@
     .\scripts\programar_placa.ps1 -Detect -Rapido         # idem pelo USB do Windows, sem abrir o Vivado (~1,5 s)
     .\scripts\programar_placa.ps1 leds                    # build/programa/leds/top_core.bit (trocar_programa.ps1)
     .\scripts\programar_placa.ps1 -Run impl_3             # bitstream gerado na GUI para a implementacao impl_3
+    .\scripts\programar_placa.ps1 -Base base              # build/synth/base/top_core.bit (synth.ps1 -Bitstream)
     .\scripts\programar_placa.ps1 -Bit D:\caminho\x.bit   # qualquer .bit
 
 .NOTES
@@ -23,6 +24,7 @@ param(
     [string]$App,                 # build/programa/<App>/top_core.bit
     [string]$Bit,                 # ou: caminho de um .bit
     [string]$Run,                 # ou: <projeto do Vivado>.runs/<Run>/top_core.bit (GUI)
+    [string]$Base,                # ou: build/synth/<Base>/top_core.bit (synth.ps1 -Tag <Base> -Bitstream)
     [switch]$Detect,              # so detecta a placa, sem gravar
     [switch]$Rapido,              # com -Detect: procura o adaptador USB-JTAG no Windows, sem abrir o Vivado
     [int]$TimeoutMin = 5,
@@ -60,11 +62,14 @@ Start-Registro 'programar_placa' $PSBoundParameters (Join-Path $Out 'vivado.log'
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
 
 if (-not $Detect) {
-    $n = @($App, $Bit, $Run | Where-Object { $_ }).Count
-    if ($n -ne 1) { Write-Error 'Informe o bitstream: <app>, -Bit <arquivo.bit> ou -Run <impl_N> (so um), ou use -Detect' }
+    $n = @($App, $Bit, $Run, $Base | Where-Object { $_ }).Count
+    if ($n -ne 1) { Write-Error 'Informe o bitstream: <app>, -Bit <arquivo.bit>, -Run <impl_N> ou -Base <tag> (so um), ou use -Detect' }
     if ($App) { $Bit = Join-Path $Root "build\programa\$App\top_core.bit" }
     if ($Run) { $Bit = Join-Path (Get-PastaRuns) "$Run\top_core.bit" }
-    if (-not (Test-Path $Bit)) { Write-Error "Bitstream nao encontrado: $Bit" }
+    if ($Base) { $Bit = Join-Path $Root "build\synth\$Base\top_core.bit" }
+    if (-not (Test-Path $Bit)) {
+        Write-Error "Bitstream nao encontrado: $Bit$(if ($Base) { " (rode synth.ps1 -Tag $Base -Bitstream)" })"
+    }
     $Bit = (Resolve-Path $Bit).Path
     $info = Get-Item $Bit
     Write-Host ("bitstream: {0} ({1:yyyy-MM-dd HH:mm})" -f $Bit, $info.LastWriteTime)
