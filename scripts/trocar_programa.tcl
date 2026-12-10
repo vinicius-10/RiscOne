@@ -2,11 +2,11 @@
 # @brief Troca o programa de um checkpoint roteado sem sintese nem implementacao (prototipo A).
 #
 # Chamado pelo scripts/trocar_programa.ps1, no diretorio de saida:
-#   vivado -mode batch -source trocar_programa.tcl -tclargs <dcp> <program_bytes.mem> <data.mem> <check|bit> <sim|nosim>
+#   vivado -mode batch -source trocar_programa.tcl -tclargs <dcp> <program_bytes.mem> <data.mem> <check|bit> <sim|nosim> <dir_base>
 #
-# 1. Abre o checkpoint roteado (synth.ps1 -SaveDcp).
+# 1. Abre o checkpoint roteado (synth.ps1 -SaveDcp ou implementacao do projeto).
 # 2. Confere que o checkpoint base tem o programa dos .mem que foram para a sintese (os do
-#    diretorio build/synth/<tag>/, ao lado do .dcp): prova que o mapeamento abaixo esta certo.
+#    <dir_base>: build/synth/<tag>/ ou os .mem instalados, com -Run): prova que o mapeamento abaixo esta certo.
 # 3. Monta o INIT de cada celula de memoria a partir dos .mem novos:
 #    - IMEM (instr_mem/mem_reg*): macros RAM64M, 64 enderecos x 3 bits. Propriedades da celula
 #      (postas pela sintese): ram_addr_begin/ram_addr_end = faixa de palavras, ram_slice_begin/
@@ -22,7 +22,7 @@
 #
 # Mensagens com o prefixo "TROCA:" sao repassadas pelo .ps1. "TROCA: OK" = sucesso.
 
-lassign $argv dcp prog_mem data_mem modo sim
+lassign $argv dcp prog_mem data_mem modo sim dir_base
 
 set IMEM_WORDS 1024
 set DMEM_WORDS 256
@@ -167,8 +167,7 @@ conferir_cobertura IMEM $imem $IMEM_WORDS
 conferir_cobertura DMEM $dmem $DMEM_WORDS
 set ffs [ffs_instr]
 
-# Programa da base (os .mem ao lado do .dcp): o checkpoint tem que bater com ele.
-set dir_base [file dirname $dcp]
+# Programa da base (os .mem de <dir_base>): o checkpoint tem que bater com ele.
 set base_i [palavras_imem [file join $dir_base program_bytes.mem] $IMEM_WORDS]
 set base_d [palavras_dmem [file join $dir_base data.mem] $DMEM_WORDS]
 set di [diferencas $imem $base_i]

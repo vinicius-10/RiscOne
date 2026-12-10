@@ -8,8 +8,14 @@
     .\scripts\trocar_programa.ps1 autoteste_placa -Base base      # -> build/programa/autoteste_placa/top_core.bit
     .\scripts\trocar_programa.ps1 autoteste_placa -Base base -Sim # tambem roda o programa no netlist funcsim
     .\scripts\trocar_programa.ps1 leds -Base base -CheckOnly      # so confere a cobertura (sem .bit)
+    .\scripts\trocar_programa.ps1 calculadora -Run impl_3         # base = implementacao impl_3 do projeto (GUI)
 
 .NOTES
+    Base: -Base <tag> usa o checkpoint do synth.ps1 -SaveDcp e os .mem ao lado dele. -Run <impl_N>
+    usa a implementacao escolhida no Vivado (vivado/processador_riscV.runs/<Run>/, so leitura):
+    top_core_postroute_physopt.dcp se existir (phys_opt depois do route), senao top_core_routed.dcp;
+    o programa dela sao os .mem instalados em sources_1/imports/new (os da implementacao: se forem
+    trocados depois, a conferencia da base falha e nada e gerado).
     Usa scripts/trocar_programa.tcl. Saida em build/programa/<App>/ (ignorado pelo git):
       top_core.bit, top_core_trocado.dcp, trocar.log, vivado.log e, com -Sim, top_core_funcsim.v e
       os logs do xsim (tb_netlist_program sem reset, partindo do estado da configuracao).
@@ -20,8 +26,8 @@
 param(
     [Parameter(Mandatory = $true, Position = 0)]
     [string]$App,                 # software/apps/<App> (compilado com build_sw.ps1) ou 'placa' (.mem instalados)
-    [Parameter(Mandatory = $true)]
     [string]$Base,                # tag do synth.ps1 -SaveDcp (build/synth/<Base>/top_core_routed.dcp)
+    [string]$Run,                 # ou: run de implementacao do projeto (ex.: impl_3), em vez de -Base
     [switch]$CheckOnly,           # so confere cobertura e leitura de volta, sem write_bitstream
     [switch]$Sim,                 # gera o netlist funcsim e roda o tb_netlist_program nele
     [int]$TimeoutMin = 30,
@@ -31,11 +37,22 @@ param(
 $ErrorActionPreference = 'Stop'
 $Root   = Split-Path -Parent $PSScriptRoot
 $MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
-$Dcp    = Join-Path $Root "build\synth\$Base\top_core_routed.dcp"
 $Out    = Join-Path $Root "build\programa\$App"
 $Tcl    = Join-Path $PSScriptRoot 'trocar_programa.tcl'
 
-if (-not (Test-Path $Dcp)) { Write-Error "Checkpoint base nao encontrado: $Dcp (rode synth.ps1 -Tag $Base -SaveDcp)" }
+if ([bool]$Base -eq [bool]$Run) { Write-Error 'Informe a base: -Base <tag do synth.ps1> ou -Run <impl_N do projeto> (so um)' }
+if ($Base) {
+    $Dcp     = Join-Path $Root "build\synth\$Base\top_core_routed.dcp"
+    $BaseMem = Split-Path -Parent $Dcp
+    if (-not (Test-Path $Dcp)) { Write-Error "Checkpoint base nao encontrado: $Dcp (rode synth.ps1 -Tag $Base -SaveDcp)" }
+} else {
+    $RunDir  = Join-Path $Root "vivado\processador_riscV.runs\$Run"
+    $Dcp     = @('top_core_postroute_physopt.dcp', 'top_core_routed.dcp') | ForEach-Object { Join-Path $RunDir $_ } |
+               Where-Object { Test-Path $_ } | Select-Object -First 1
+    $BaseMem = $MemDir
+    if (-not $Dcp) { Write-Error "Checkpoint roteado nao encontrado em $RunDir (rode a implementacao do $Run no Vivado)" }
+}
+Write-Host "base: $Dcp"
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 Get-ChildItem $Out -Force | Remove-Item -Recurse -Force
@@ -65,7 +82,8 @@ $modo = if ($CheckOnly) { 'check' } else { 'bit' }
 $fwd = { param($x) $x -replace '\\', '/' }
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $code = Invoke-Tool 'vivado' @('-mode', 'batch', '-nojournal', '-log', 'vivado.log', '-source', (& $fwd $Tcl),
-                              '-tclargs', (& $fwd $Dcp), 'program_bytes.mem', 'data.mem', $modo, $(if ($Sim) { 'sim' } else { 'nosim' })) 'stdout'
+                              '-tclargs', (& $fwd $Dcp), 'program_bytes.mem', 'data.mem', $modo, $(if ($Sim) { 'sim' } else { 'nosim' }),
+                              (& $fwd $BaseMem)) 'stdout'
 $sw.Stop()
 $log = Get-Content (Join-Path $Out 'vivado.log') -ErrorAction SilentlyContinue
 $log | Where-Object { $_ -match '^TROCA:' } | ForEach-Object { Write-Host ($_ -replace '^TROCA:\s*', '') }
