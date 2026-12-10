@@ -115,7 +115,6 @@ module search #(
 
     // DONT_TOUCH: a síntese não pode podar nem fundir a memória com a lógica
     // em volta (o programa tem que poder ser trocado depois).
-    (* DONT_TOUCH = "yes" *)
     instruction_memory #(
         .XLEN(XLEN),
         .MEM_DEPTH(MEM_DEPTH),

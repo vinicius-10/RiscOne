@@ -228,4 +228,10 @@ Números em `docs/TIMING.md` (linhas de 08/12). Referência: `ref_troca` = +0,09
   - replicar o próximo PC por grupo de células;
   - a variante pB2 da rodada de 25/11.
 
+**Placa (08/12):** o `.bit` do A com a base `selftest` (p1b_sel) trocada para `autoteste_placa` pelo `trocar_programa.ps1` passou na Nexys A7: LEDs `0xA5A5`. A implementação viola o timing (WNS −0,745 ns), então o teste vale para o fluxo de troca, não para a margem de timing.
+
 **Decisão (08/12):** seguir com o **A** (IMEM LUTRAM gravável + `trocar_programa.ps1`). B descartado (timing; DMEM fora do `updatemem`). C fica para depois: usa o mesmo hardware do A e só acrescenta `STARTUPE2`, pinos da flash, bootloader, link em `0x100` e o gerador da imagem.
+
+**Sem `keep_hierarchy` e `DONT_TOUCH` (09/12, branch `exp/sem-keep-hierarchy`):** só o `ram_style = "distributed"` na IMEM. Resultado: WNS −0,224 ns (TNS −1,594, 23 endpoints), contra −0,745 com os atributos; 1890 LUTs (876 LUTRAM), 0 BRAM; números idênticos com `selftest` e `autoteste_placa` (sem poda). Tirar só o `keep_hierarchy` não muda nada; o ganho vem de tirar também o `DONT_TOUCH`. O `trocar_programa.ps1` achou todas as células (176 IMEM, 32 DMEM, 32 FFs do `instr_reg`) na base `sem_atrib_base` (`selftest`) e trocou para `autoteste_placa`, `leds` e `autoteste_perifericos`: os três passaram na placa (LEDs `0xA5A5`; "End PASS" no `autoteste_perifericos`).
+
+**Anotar para depois (09/12):** no Vivado 2025.2 o valor documentado de `KEEP_HIERARCHY` e de `DONT_TOUCH` passou a ser `TRUE`; o `"yes"` ainda é aceito como forma legada ([UG912, KEEP_HIERARCHY](https://docs.amd.com/r/2025.2-English/ug912-vivado-properties/KEEP_HIERARCHY)). Se os atributos ficarem no RTL, trocar `"yes"` por `"TRUE"`.

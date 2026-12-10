@@ -53,7 +53,6 @@
  *               `search`).
  * @retval instr_o Palavra de XLEN bits lida do indice selecionado por addr_i.
  */
-(* keep_hierarchy = "yes" *)
 module instruction_memory #(
     parameter int XLEN       = 32,
     parameter int MEM_DEPTH  = 1024,
