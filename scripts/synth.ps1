@@ -13,6 +13,8 @@
                                               #   da GUI com opt_design ExploreWithRemap)
     .\scripts\synth.ps1 -Tag base -SaveDcp    # grava tambem o checkpoint roteado (top_core_routed.dcp),
                                               #   base do scripts/trocar_programa.ps1
+    .\scripts\synth.ps1 -Tag base -App leds -Bitstream   # tambem o .bit (top_core.bit) com o programa -App;
+                                                         #   implica -SaveDcp
     .\scripts\synth.ps1 -Compare              # tabela com o historico de execucoes
     .\scripts\synth.ps1 -Tag base -ParseOnly  # refaz o resumo de um run existente (sem Vivado)
 
@@ -23,7 +25,10 @@
       tabela), util.rpt, util_hier.rpt (area por modulo), vivado.log,
       familias.txt / familias_det.txt (pior folga por familia de caminho, de scripts/familias.tcl)
     Cada execucao acrescenta uma linha em build/synth/historico.csv.
-    Codigo de saida: 0 se o timing fecha (WNS >= 0), 1 se viola, 2 se o Vivado falhou.
+    Com -Bitstream: top_core.bit (gerado mesmo com o timing violado), linha "Bitstream:" no resumo e
+    "bitstream: <caminho>" no fim do console.
+    Codigo de saida: 0 se o timing fecha (WNS >= 0), 1 se viola, 2 se o Vivado falhou (inclusive o
+    write_bitstream).
 #>
 param(
     [string]$Tag = 'atual',
@@ -36,6 +41,7 @@ param(
     [switch]$Compare,
     [switch]$ParseOnly,          # rele os relatorios de build/synth/<Tag> sem rodar o Vivado
     [switch]$SaveDcp,            # grava build/synth/<Tag>/top_core_routed.dcp (base do trocar_programa.ps1)
+    [switch]$Bitstream,          # depois do route, write_bitstream -> build/synth/<Tag>/top_core.bit (implica -SaveDcp)
     # Programa carregado nas memorias. A sintese otimiza o core PARA ESSE PROGRAMA (a IMEM e
     # uma ROM conhecida): programa pequeno => logica nao usada e removida e o resultado nao
     # representa o processador. 'placa' = .mem de sources_1/imports/new (o que vai para a placa);
@@ -65,6 +71,8 @@ if ($Compare) {
 
 Start-Registro 'synth' $PSBoundParameters $(if ($ParseOnly) { $null } else { Join-Path $Base "$Tag\vivado.log" })
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
+if ($Bitstream -and $SynthOnly) { Write-Error '-Bitstream precisa do place e route: nao use junto com -SynthOnly' }
+if ($Bitstream) { $SaveDcp = $true }   # a base nova tambem serve para trocar o programa depois
 
 # Ordem: packages antes dos modulos que os importam.
 $Pkgs = 'opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg'
@@ -106,6 +114,10 @@ if ($MaxEffort) {
 }
 $physOptCmd = if ($MaxEffort) { 'phys_opt_design -directive Explore' } elseif ($PhysOpt) { 'phys_opt_design' } else { '' }
 function Directive([string]$d) { if ($d) { " -directive $d" } else { '' } }
+# write_bitstream por ultimo: os relatorios ficam prontos antes dele.
+$bitCmd = if ($Bitstream) {
+    "set t0 [clock milliseconds]`nwrite_bitstream -force ${Top}.bit`nputs `"BITSTREAM: [expr {([clock milliseconds] - `$t0) / 1000.0}] s`""
+} else { '' }
 $impl = if ($SynthOnly) { '' } else { @"
 opt_design$(Directive $optDirective)
 place_design$(Directive $PlaceDirective)
@@ -128,10 +140,11 @@ report_utilization -hierarchical -hierarchical_depth 4 -file util_hier.rpt
 report_methodology -file methodology.rpt
 report_power -file power.rpt
 source {$FamTcl}
+$bitCmd
 "@
 Set-Content -Path (Join-Path $Out 'run.tcl') -Value $tcl -Encoding ascii
 
-$etapa = if ($SynthOnly) { 'sintese' } else { 'sintese + place + route' }
+$etapa = if ($SynthOnly) { 'sintese' } elseif ($Bitstream) { 'sintese + place + route + bitstream' } else { 'sintese + place + route' }
 Write-Host "Vivado ($etapa) em $Out ..."
 $p = Start-Process -FilePath (Join-Path $VivadoBin 'vivado.bat') `
     -ArgumentList '-mode', 'batch', '-nojournal', '-log', 'vivado.log', '-source', 'run.tcl' `
@@ -147,6 +160,7 @@ $sw.Stop()
 if ($ParseOnly) {
     $SynthOnly = -not (Select-String -Path (Join-Path $Out 'run.tcl') -Pattern 'route_design' -Quiet)
     $MaxEffort = [bool](Select-String -Path (Join-Path $Out 'run.tcl') -Pattern 'ExploreWithRemap' -Quiet)
+    $Bitstream = [bool](Select-String -Path (Join-Path $Out 'run.tcl') -Pattern 'write_bitstream' -Quiet)
 }
 
 $log = Get-Content (Join-Path $Out 'vivado.log') -ErrorAction SilentlyContinue
@@ -154,6 +168,12 @@ $timingFile = Join-Path $Out 'timing.rpt'
 if ($p.ExitCode -ne 0 -or -not (Test-Path $timingFile)) {
     Write-Host "Vivado falhou (codigo $($p.ExitCode)). Erros:" -ForegroundColor Red
     $log | Where-Object { $_ -match '^ERROR' } | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
+    Write-Host "  log: $(Join-Path $Out 'vivado.log')"
+    Exit-Script 2
+}
+$bitFile = Join-Path $Out "$Top.bit"
+if ($Bitstream -and -not (Test-Path $bitFile)) {
+    Write-Host "write_bitstream nao gerou $bitFile" -ForegroundColor Red
     Write-Host "  log: $(Join-Path $Out 'vivado.log')"
     Exit-Script 2
 }
@@ -231,6 +251,10 @@ $r.Add(('Timing: periodo {0} ns | WNS {1} ns | TNS {2} ns | endpoints violando {
 $r.Add("Area: LUTs $luts (LUTRAM $lutram) | FFs $ffs | BRAM $bram | DSP $dsp | F7 $f7 | F8 $f8")
 $r.Add("Consumo (estimativa vetorless): total $(PwrVal 'Total On-Chip Power (W)') W | dinamico $(PwrVal 'Dynamic (W)') W | estatico $(PwrVal 'Device Static (W)') W (ver power.rpt)")
 $r.Add("Latches inferidos: $($latches.Count) | CRITICAL WARNINGs: $($critWarn.Count)")
+if ($Bitstream) {
+    $tBit = ($log | Where-Object { $_ -match '^BITSTREAM: ([\d.]+) s' } | Select-Object -First 1) -replace '^BITSTREAM: ([\d.]+) s.*', '$1'
+    $r.Add("Bitstream: $bitFile (write_bitstream $tBit s)")
+}
 if (Test-Path $methFile) {
     $r.Add("Methodology: $($meth.Count) regras violadas (ver methodology.rpt)")
     foreach ($m in $meth) { $r.Add(("   {0} [{1}] {2}: {3}" -f $m.Id, $m.Sev, $m.Desc, $m.N)) }
@@ -257,6 +281,7 @@ $r.Add('Area por modulo: util_hier.rpt | caminhos: timing.rpt, paths.rpt, famili
 
 [IO.File]::WriteAllLines((Join-Path $Out 'resumo.txt'), $r, (New-Object System.Text.UTF8Encoding $false))
 $r | ForEach-Object { Write-Host $_ }
+if ($Bitstream) { Write-Host "bitstream: $bitFile" }
 
 # ---- historico ------------------------------------------------------------------------
 $row = [pscustomobject]@{
