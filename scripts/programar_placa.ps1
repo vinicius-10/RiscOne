@@ -56,6 +56,9 @@ if ($Rapido) {
     Write-Host 'Placa nao encontrada.' -ForegroundColor Red; exit 3
 }
 
+Start-Registro 'programar_placa' $PSBoundParameters (Join-Path $Out 'vivado.log')
+try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
+
 if (-not $Detect) {
     $n = @($App, $Bit, $Run | Where-Object { $_ }).Count
     if ($n -ne 1) { Write-Error 'Informe o bitstream: <app>, -Bit <arquivo.bit> ou -Run <impl_N> (so um), ou use -Detect' }
@@ -82,22 +85,23 @@ $p = Start-Process -FilePath (Join-Path $VivadoBin 'vivado.bat') -ArgumentList $
 $null = $p.Handle  # sem isso o PowerShell 5.1 perde o ExitCode
 if (-not $p.WaitForExit($TimeoutMin * 60 * 1000)) {
     try { $p.Kill() } catch {}
-    Write-Host "TIMEOUT apos $TimeoutMin min" -ForegroundColor Red; exit 2
+    Write-Host "TIMEOUT apos $TimeoutMin min" -ForegroundColor Red; Exit-Script 2
 }
 $sw.Stop()
 
 $log = Get-Content (Join-Path $Out 'vivado.log') -ErrorAction SilentlyContinue
 $log | Where-Object { $_ -match '^PLACA:' } | ForEach-Object { Write-Host ($_ -replace '^PLACA:\s*', '') }
 if ($log -match '^PLACA: SEM_PLACA') {
-    Write-Host 'Placa nao encontrada.' -ForegroundColor Red; exit 3
+    Write-Host 'Placa nao encontrada.' -ForegroundColor Red; Exit-Script 3
 }
 if ($p.ExitCode -ne 0 -or -not ($log -match '^PLACA: OK')) {
     Write-Host "Vivado falhou (codigo $($p.ExitCode)). Erros:" -ForegroundColor Red
     $log | Where-Object { $_ -match '^ERROR|^CRITICAL' } | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
     $log | Select-Object -Last 8 | ForEach-Object { Write-Host "  | $_" }
     Write-Host "  log: $(Join-Path $Out 'vivado.log')"
-    exit 2
+    Exit-Script 2
 }
 $acao = if ($Detect) { 'placa encontrada' } else { 'placa gravada' }
 Write-Host ("{0} ({1:N1} s)" -f $acao, $sw.Elapsed.TotalSeconds) -ForegroundColor Green
-exit 0
+Exit-Script 0
+} finally { Stop-Registro }

@@ -63,6 +63,9 @@ if ($Compare) {
     exit 0
 }
 
+Start-Registro 'synth' $PSBoundParameters $(if ($ParseOnly) { $null } else { Join-Path $Base "$Tag\vivado.log" })
+try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
+
 # Ordem: packages antes dos modulos que os importam.
 $Pkgs = 'opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg'
 $Mods = 'alu', 'control_unit', 'imm_gen', 'register_file', 'decoder', 'execution',
@@ -137,7 +140,7 @@ $p = Start-Process -FilePath (Join-Path $VivadoBin 'vivado.bat') `
 $null = $p.Handle
 if (-not $p.WaitForExit($TimeoutMin * 60 * 1000)) {
     try { $p.Kill() } catch {}
-    Write-Host "TIMEOUT apos $TimeoutMin min" -ForegroundColor Red; exit 2
+    Write-Host "TIMEOUT apos $TimeoutMin min" -ForegroundColor Red; Exit-Script 2
 }
 }
 $sw.Stop()
@@ -152,7 +155,7 @@ if ($p.ExitCode -ne 0 -or -not (Test-Path $timingFile)) {
     Write-Host "Vivado falhou (codigo $($p.ExitCode)). Erros:" -ForegroundColor Red
     $log | Where-Object { $_ -match '^ERROR' } | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
     Write-Host "  log: $(Join-Path $Out 'vivado.log')"
-    exit 2
+    Exit-Script 2
 }
 
 # ---- timing ---------------------------------------------------------------------
@@ -262,4 +265,5 @@ $row = [pscustomobject]@{
 }
 $row | Export-Csv -Path $Hist -Append -NoTypeInformation -Encoding UTF8
 
-exit [int]($wns -lt 0)
+Exit-Script ([int]($wns -lt 0))
+} finally { Stop-Registro }

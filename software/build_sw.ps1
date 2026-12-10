@@ -42,6 +42,9 @@ if ($List -or -not $App) {
     exit 0
 }
 
+Start-Registro 'build_sw' $PSBoundParameters $null   # nao registra quando chamado pelo Invoke-BuildSw
+try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
+
 $AppDir = Join-Path $Apps $App
 if (-not (Test-Path $AppDir)) { Write-Error "Programa nao encontrado: $AppDir (use -List)" }
 
@@ -152,3 +155,5 @@ if ($Install) {
     Copy-Item (Join-Path $Out 'program_bytes.mem'), (Join-Path $Out 'data.mem') $MemDir -Force
     Write-Host "instalado em $MemDir (anteriores em $bk)"
 }
+Exit-Script 0
+} finally { Stop-Registro }

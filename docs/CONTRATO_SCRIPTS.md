@@ -53,6 +53,45 @@ de sempre (`build/`, `software/build/<app>/`).
 Ao mudar o contrato: subir o `contrato` do `processador.json`, acrescentar uma linha no histórico abaixo
 e passar o relatório para a sessão da extensão (que atualiza o FLUXO e os parsers de lá).
 
+## Registro de execução (`build/execucoes/`)
+
+Cada script (`build_sw`, `run_tb`, `synth`, `trocar_programa`, `programar_placa`) cria
+`build/execucoes/<script>-<pid>.json` ao começar e grava `fim` e `codigo` no mesmo arquivo ao terminar
+(bloco `finally`, que roda também num erro e no Ctrl+C: aí o `codigo` é 1). Processo morto (`taskkill`)
+deixa o arquivo sem `fim`. A extensão do VS Code observa a pasta para mostrar os jobs, inclusive os
+rodados no terminal.
+
+```json
+{
+    "script":  "programar_placa",
+    "args":  [ "-Detect" ],
+    "pid":  11904,
+    "inicio":  "2026-12-10T09:17:21-03:00",
+    "log":  "D:\\valuc\\tcc\\processador_riscV\\build\\placa\\vivado.log",
+    "fim":  "2026-12-10T09:17:36-03:00",
+    "codigo":  3
+}
+```
+
+| Campo | Conteúdo |
+| :-- | :-- |
+| `script` | Nome do script sem `.ps1` (o mesmo do nome do arquivo) |
+| `args` | Parâmetros recebidos, na forma `-Nome valor` (os posicionais também: `run_tb.ps1 tb_alu` vira `["-Testbench", "tb_alu"]`); switch = só `-Nome` |
+| `pid` | `$PID` do `powershell.exe` que roda o script (num `.\scripts\x.ps1` no terminal, o do terminal) |
+| `inicio`, `fim` | ISO 8601 com fuso, sem fração de segundo |
+| `log` | `vivado.log` que o script vai escrever (`synth`: `build/synth/<tag>/`, `null` no `-ParseOnly`; `trocar_programa`: `build/programa/<app>/`; `programar_placa`: `build/placa/`), ou `null` (`run_tb`, `build_sw`) |
+| `codigo` | Código de saída do script |
+
+- UTF-8 sem BOM, escrito pelo `ConvertTo-Json` do PowerShell 5.1 (recuo irregular, JSON válido). O
+  arquivo é reescrito inteiro no fim; quem lê deve tolerar um arquivo vazio ou incompleto no instante
+  em que ele é escrito (ler de novo no próximo evento).
+- Sem registro: o `build_sw` chamado por outro script (a variável `RISCV_EXECUCAO_ANINHADA` existe só
+  durante essa chamada) e as consultas rápidas `run_tb.ps1 -List`, `build_sw.ps1 -List`,
+  `synth.ps1 -Compare` e `programar_placa.ps1 -Detect -Rapido`.
+- Ficam os 20 registros mais recentes (por data de escrita): ao criar um, os mais velhos são apagados,
+  menos os de processos vivos.
+- O registro não muda o console nem o código de saída; se não der para escrever, o script segue sem ele.
+
 ## Histórico
 
 | Versão | Data | O que mudou |
@@ -61,3 +100,4 @@ e passar o relatório para a sessão da extensão (que atualiza o FLUXO e os par
 | 1.1.0 | 2026-12-10 | Falha do `build_sw` dentro de outro script não aborta mais quem chamou (`NativeCommandError`). `run_tb.ps1`: status `BUILD`, detalhe com o erro do `build_sw` (linhas `error:` do gcc/ligador e a mensagem do `Write-Error`, numa linha) e `log:`, e segue para os próximos testbenches. `trocar_programa.ps1` e `synth.ps1`: imprimem as mesmas linhas de erro com 2 espaços e saem pelo `Write-Error` `build_sw.ps1 <app> falhou (ver <log>)`, código 1, sem abrir o Vivado. `build_sw.txt` passa a ter só o texto das linhas do filho (sem o envelope do erro do PowerShell); continua em UTF-16. Funções comuns em `scripts/comum.ps1` |
 | 1.2.0 | 2026-12-10 | Caminhos configuráveis: `pastas` no `processador.json` e as variáveis `RISCV_PROJETO_VIVADO` e `RISCV_PASTA_APPS` (seção acima) nos cinco scripts |
 | 1.3.0 | 2026-12-10 | `programar_placa.ps1 -Detect -Rapido`: procura o adaptador USB-JTAG da Digilent nos dispositivos do Windows (CIM, sem Vivado, sem administrador, cerca de 1,5 s), sem escrever em `build/placa/`. Placa = dispositivo composto `USB\VID_0403&PID_6010\<série>` presente, com status OK e descrição do barramento contendo `Digilent` (a Nexys A7 se apresenta como `Digilent USB Device`). Console: `adaptador <id> (<descrição>)` e `placa encontrada (<s> s)`, código 0; ou `SEM_PLACA <motivo>` e `Placa nao encontrada.`, código 3. O adaptador é alimentado pelo USB: com o cabo ligado e a chave POWER em OFF ele continua presente (o `-Rapido` diz "encontrada"; quem confere o FPGA é o `-Detect` sem `-Rapido`). `-Rapido` sem `-Detect` é erro (código 1) |
+| 1.4.0 | 2026-12-10 | Registro de execução em `build/execucoes/<script>-<pid>.json` (seção acima) |

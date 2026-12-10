@@ -81,6 +81,9 @@ $Programs = @{
 if ($List) { $Tests.Keys; exit 0 }
 if (-not $Testbench -or $Testbench -contains 'all') { $Testbench = @($Tests.Keys) }
 
+Start-Registro 'run_tb' $PSBoundParameters $null
+try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
+
 foreach ($tb in $Testbench) {
     if (-not $Tests.Contains($tb)) { Write-Error "Testbench desconhecido: $tb (use -List)" }
 }
@@ -163,4 +166,5 @@ $failedCount = @($results | Where-Object Status -ne 'PASS').Count
 Write-Host ''
 Write-Host ("{0}/{1} testbenches passaram" -f ($results.Count - $failedCount), $results.Count) `
     -ForegroundColor $(if ($failedCount) { 'Red' } else { 'Green' })
-exit [int]($failedCount -gt 0)
+Exit-Script ([int]($failedCount -gt 0))
+} finally { Stop-Registro }

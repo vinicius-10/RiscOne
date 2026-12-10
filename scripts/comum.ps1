@@ -43,12 +43,16 @@ function Get-PastaApps { Get-Caminho 'RISCV_PASTA_APPS' 'apps' 'software\apps' '
 # Roda o software/build_sw.ps1 <App> num powershell filho, com stdout e stderr em $Log (UTF-16, como o
 # "*>" que era usado antes), e devolve o codigo de saida. O stderr do filho nao pode virar
 # NativeCommandError: com o $ErrorActionPreference = 'Stop' de quem chama, ele abortaria o script antes
-# de conferir o codigo. Aqui o 'Continue' vale so dentro da funcao.
+# de conferir o codigo. Aqui o 'Continue' vale so dentro da funcao. RISCV_EXECUCAO_ANINHADA existe so
+# durante a chamada (e herdada pelo filho): o build_sw aninhado nao cria registro de execucao proprio.
 function Invoke-BuildSw([string]$App, [string]$Log) {
     $ErrorActionPreference = 'Continue'
     $sw = Join-Path $RaizRepo 'software\build_sw.ps1'
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $sw $App 2>&1 |
-        ForEach-Object { "$_" } | Out-File -FilePath $Log -Encoding unicode
+    $env:RISCV_EXECUCAO_ANINHADA = '1'
+    try {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $sw $App 2>&1 |
+            ForEach-Object { "$_" } | Out-File -FilePath $Log -Encoding unicode
+    } finally { Remove-Item env:RISCV_EXECUCAO_ANINHADA -ErrorAction SilentlyContinue }
     return $LASTEXITCODE
 }
 
@@ -64,4 +68,59 @@ function Get-BuildSwErro([string]$Log) {
         if ($ini -ge 0) { $erros += ($ls[$ini..($pos[0] - 1)] -join '') -replace '^.*?\.ps1 : |^\w+ : ', '' }
     }
     $erros | Select-Object -First 15
+}
+
+# ---- Registro de execucao: build/execucoes/<script>-<pid>.json (docs/CONTRATO_SCRIPTS.md) ----------
+# A extensao do VS Code observa a pasta para mostrar os jobs rodando, inclusive os do terminal. Uso:
+#   Start-Registro '<script>' $PSBoundParameters <vivado.log ou $null>
+#   try { ...; Exit-Script <codigo> } finally { Stop-Registro }
+# O registro nunca muda o console nem o codigo de saida: falha ao escrever e ignorada.
+
+function Get-DataIso { (Get-Date).ToString("yyyy-MM-dd'T'HH:mm:sszzz", [Globalization.CultureInfo]::InvariantCulture) }
+
+function Write-Registro {
+    [IO.File]::WriteAllText($script:RegistroArquivo, (ConvertTo-Json $script:Registro), (New-Object Text.UTF8Encoding $false))
+}
+
+# Cria o registro (script, args, pid, inicio, log) e apaga os antigos: ficam os 20 mais recentes, e
+# nunca o de um processo vivo. Os args sao os parametros recebidos, na forma -Nome valor.
+function Start-Registro([string]$Script, $Bound, [string]$Log) {
+    if ($env:RISCV_EXECUCAO_ANINHADA) { return }
+    try {
+        $dir = Join-Path $RaizRepo 'build\execucoes'
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        $a = @(foreach ($k in $Bound.Keys) {
+            $v = $Bound[$k]
+            if ($v -is [switch]) { if ($v.IsPresent) { "-$k" } }
+            else { "-$k"; foreach ($x in @($v)) { "$x" } }
+        })
+        $script:Registro = [ordered]@{
+            script = $Script
+            args   = $a
+            pid    = $PID
+            inicio = Get-DataIso
+            log    = $(if ($Log) { [IO.Path]::GetFullPath($Log) } else { $null })
+        }
+        $script:RegistroArquivo = Join-Path $dir "$Script-$PID.json"
+        Write-Registro
+        Get-ChildItem $dir -Filter '*.json' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 20 |
+            Where-Object { $_.BaseName -match '-(\d+)$' -and -not (Get-Process -Id $Matches[1] -ErrorAction SilentlyContinue) } |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    } catch { $script:RegistroArquivo = $null }
+}
+
+# Sai do script com $Codigo, guardando-o para o Stop-Registro (o finally nao ve o codigo do exit).
+function Exit-Script([int]$Codigo) {
+    $script:CodigoSaida = $Codigo
+    exit $Codigo
+}
+
+# Grava fim e codigo (no finally do script). Sem Exit-Script o script parou por erro ou Ctrl+C: codigo 1.
+function Stop-Registro {
+    if (-not $script:RegistroArquivo) { return }
+    try {
+        $script:Registro.fim = Get-DataIso
+        $script:Registro.codigo = $(if ($null -ne $script:CodigoSaida) { $script:CodigoSaida } else { 1 })
+        Write-Registro
+    } catch { }
 }
