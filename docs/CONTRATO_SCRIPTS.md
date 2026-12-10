@@ -19,6 +19,8 @@ comentários), UTF-8; quem lê tolera o BOM e ignora os campos que não conhece.
 | `contrato` | Versão do contrato dos scripts, `MAIOR.MENOR.CORREÇÃO` (SemVer, regra abaixo) |
 | `top` | Módulo top da síntese (`top_core`) |
 | `memorias.imem.arquivo`, `memorias.dmem.arquivo` | Nomes das imagens de memória (`program_bytes.mem`, `data.mem`) |
+| `memorias.imem.palavras`, `memorias.dmem.palavras` | Tamanho das memórias em palavras de 32 bits (`1024`, `256`); inteiro > 0. Seção "Tamanho das memórias" abaixo |
+| `memorias.dmem.pilhaMinima` | Bytes que dados + `.bss` precisam deixar livres no fim da DMEM para a pilha (`256`); inteiro >= 0 |
 | `pastas.projetoVivado` | Projeto do Vivado (`vivado/processador_riscV.xpr`); dele saem as pastas `<nome>.srcs` (RTL, testbenches, XDC, `.mem` instalados) e `<nome>.runs` (`-Run impl_N`) |
 | `pastas.apps` | Pasta dos programas (`software/apps`) |
 
@@ -39,6 +41,56 @@ por exemplo `Projeto do Vivado nao encontrado: D:\x\y.xpr (de variavel RISCV_PRO
 são `variavel <nome>`, `processador.json, pastas.<campo>` e `caminho padrao`). O `build_sw.ps1` só precisa
 do projeto do Vivado no `-Install`; o `programar_placa.ps1`, só no `-Run`. As saídas continuam nos lugares
 de sempre (`build/`, `software/build/<app>/`).
+
+## Tamanho das memórias
+
+O tamanho da IMEM e da DMEM fica escrito só no `processador.json` (`memorias.*.palavras` e
+`memorias.dmem.pilhaMinima`); os scripts não têm valor padrão. Quem usa:
+
+- `build_sw.ps1` (menos `-List`): passa os tamanhos em bytes ao `software/common/link.ld`
+  (`--defsym=__imem_bytes=<palavras*4>`, `--defsym=__dmem_bytes=<palavras*4>`) e confere se o código cabe na
+  IMEM e se dados + `.bss` deixam `pilhaMinima` bytes para a pilha (mensagens de sempre). Não confere o
+  RTL: com o descritor diferente do RTL ele compila com o tamanho do descritor.
+- `trocar_programa.ps1`: passa as palavras ao `trocar_programa.tcl` (dois `-tclargs` no fim:
+  `<palavras_imem> <palavras_dmem>`), que confere se o checkpoint base cobre exatamente esse tamanho. Base de
+  outro tamanho falha nessa conferência, antes de gravar qualquer `INIT`: `Vivado falhou (codigo 1). Erros:`
+  com o fim do log citando `conferir_cobertura IMEM` (ou `DMEM`), código 2, sem bitstream; a mensagem do Tcl
+  (`IMEM: cobertura incompleta (<n> bits sem celula, <n> cobertos)`) fica no `vivado.log`.
+- `run_tb.ps1` (menos `-List`) e `synth.ps1` (menos `-Compare` e `-ParseOnly`): antes de tudo (no `synth`,
+  antes de apagar a pasta da tag), conferem o RTL com o descritor, lendo o texto: `parameter int
+  INSTR_MEM_DEPTH = N` e `parameter int DATA_MEM_DEPTH = N` do `core.sv` (padrões usados pelo `top_core`) e
+  as `localparam int` de mesmo nome do `tb_core.sv`. O `core.sv` e o `tb_core.sv` continuam com os números;
+  mudar o tamanho = mudar os três arquivos (o `top_core`, o `tb_program`, o `tb_autoteste` e o
+  `tb_netlist_program` usam os padrões do `core`). Limites que a conferência não vê: a DMEM vai até 4 KiB
+  (1024 palavras; acima disso a `data_memory` tem um `$error` de elaboração), e os testes de fronteira do
+  `tb_core` em `0x400` supõem DMEM de 1 KiB, então outro tamanho de DMEM também exige ajustar esses testes.
+- `programar_placa.ps1` não usa.
+
+Erros (`Write-Error`, código 1, nada escrito em `build/` além do registro de execução):
+
+```text
+Get-Memorias : processador.json nao encontrado: <caminho> (tamanho das memorias em memorias.imem.palavras, memorias.dmem.palavras e memorias.dmem.pilhaMinima)
+Get-Memorias : processador.json sem o campo memorias.dmem.palavras: <caminho>
+Get-Memorias : processador.json com valor invalido em memorias.imem.palavras (<valor em JSON, ex. "1024" ou 1.5>; precisa ser inteiro >= 1): <caminho>
+Assert-MemoriasRtl : Tamanho das memorias no RTL diferente do processador.json (imem 1024, dmem 512 palavras): DATA_MEM_DEPTH = 256 em core.sv, DATA_MEM_DEPTH = 256 em tb_core.sv
+Assert-MemoriasRtl : INSTR_MEM_DEPTH nao encontrado (ou repetido) em <caminho do .sv>
+```
+
+É o erro de sempre do PowerShell: a mensagem pode vir quebrada em mais de uma linha (120 colunas com a saída
+redirecionada), seguida de `No <script>:<linha> caractere:<n>`, das linhas `+ ...` e de `CategoryInfo` /
+`FullyQualifiedErrorId`. No `synth.ps1` o código 1 também quer dizer "timing viola": sem resumo no console, é
+erro.
+
+**Linha no `resumo.txt` do `synth.ps1`.** Última linha do arquivo (só do arquivo; o console não a mostra):
+
+```text
+memorias imem=1024 dmem=256
+```
+
+Regex `^memorias imem=(\d+) dmem=(\d+)$`, em palavras. Vem do `vivado.log` da base (o `MEM_DEPTH` com que a
+síntese montou a `instruction_memory` e a `data_memory`), então descreve a base mesmo que o descritor mude
+depois; o `-ParseOnly` também a escreve (refazer o resumo de uma base antiga acrescenta a linha). Sem esses
+parâmetros no log a linha não é escrita: base de tamanho desconhecido.
 
 ## Versão do contrato
 
@@ -104,3 +156,4 @@ rodados no terminal.
 | 1.5.0 | 2026-12-10 | `synth.ps1 -Bitstream`: `write_bitstream` depois do route e dos relatórios → `build/synth/<tag>/top_core.bit`, com o programa do `-App` e mesmo com o timing violado (código 1 continua "timing viola, run ok"); implica `-SaveDcp`. Console: etapa `Vivado (sintese + place + route + bitstream) em ...`, linha `Bitstream: <caminho> (write_bitstream <s> s)` no resumo (e no `resumo.txt`) e `bitstream: <caminho>` depois do resumo. Falha do `write_bitstream` = código 2. Com `-SynthOnly` é erro (código 1). O `-ParseOnly` reconhece pelo `run.tcl` que o run teve bitstream |
 | 1.6.0 | 2026-12-10 | `programar_placa.ps1 -Base <tag>`: grava `build/synth/<tag>/top_core.bit` (o do `synth.ps1 -Bitstream`); exatamente um de `<app>` / `-Run` / `-Bit` / `-Base`, ou `-Detect`. `.bit` inexistente: `Bitstream nao encontrado: <caminho> (rode synth.ps1 -Tag <tag> -Bitstream)`, código 1 |
 | 1.7.0 | 2026-12-10 | `programar_placa.ps1` (gravar e `-Detect`) com o cabo ligado e a placa desligada (chave POWER em OFF): antes saía com código 2 ("Vivado falhou", `open_hw_target` sem dispositivos na cadeia JTAG); agora `SEM_PLACA nenhum dispositivo na cadeia JTAG de <alvo> (placa desligada? confira a chave POWER)` e `Placa nao encontrada.`, código 3 |
+| 1.8.0 | 2026-12-10 | Tamanho das memórias só no `processador.json` (seção "Tamanho das memórias"): campos `memorias.imem.palavras`, `memorias.dmem.palavras` e `memorias.dmem.pilhaMinima`, passados ao `link.ld` (`--defsym`) e ao `trocar_programa.tcl` (dois `-tclargs` a mais). Sem o arquivo ou sem um campo, `build_sw.ps1`, `trocar_programa.ps1`, `run_tb.ps1` e `synth.ps1` param com erro, código 1 (antes funcionavam sem o `processador.json`). `run_tb.ps1` e `synth.ps1` conferem `core.sv` e `tb_core.sv` com o descritor e param se não bater. Última linha do `resumo.txt` (só do arquivo): `memorias imem=<palavras> dmem=<palavras>`. Console sem mudança nos casos que já funcionavam |

@@ -14,6 +14,9 @@
     program_bytes.mem: uma palavra de 32 bits por linha (+ comentario com a instrucao).
     data.mem: um byte por token, em ordem de endereco (byte do endereco 0 primeiro).
     -Install guarda os .mem atuais em software/build/_backup/<data-hora>/ antes de sobrescrever.
+    Tamanho das memorias so do processador.json: memorias.imem.palavras e memorias.dmem.palavras
+    (o link.ld os recebe por --defsym) e memorias.dmem.pilhaMinima (bytes que dados+bss precisam
+    deixar livres para a pilha). Sem eles o script para com erro.
     Pasta dos apps e projeto do Vivado configuraveis (docs/CONTRATO_SCRIPTS.md): $env:RISCV_PASTA_APPS e
     $env:RISCV_PROJETO_VIVADO, senao "pastas" do processador.json, senao software/apps e vivado/processador_riscV.xpr.
 #>
@@ -30,11 +33,6 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\comum.ps1')
 $Common = Join-Path $PSScriptRoot 'common'
 $Apps   = Get-PastaApps   # software/apps, ou $env:RISCV_PASTA_APPS / pastas.apps do processador.json
-# Tamanho das memorias (INSTR_MEM_DEPTH = 1024 e DATA_MEM_DEPTH = 256 palavras no
-# core). Manter igual ao link.ld.
-$ImemBytes = 4096
-$DmemBytes = 1024
-$StackMargin = 256
 
 if ($List -or -not $App) {
     Get-ChildItem $Apps -Directory | ForEach-Object Name
@@ -44,6 +42,13 @@ if ($List -or -not $App) {
 
 Start-Registro 'build_sw' $PSBoundParameters $null   # nao registra quando chamado pelo Invoke-BuildSw
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
+
+# Tamanho das memorias: so do processador.json (sem os campos, para com erro). O link.ld recebe os
+# tamanhos em bytes por --defsym (__imem_bytes, __dmem_bytes).
+$Mem = Get-Memorias
+$ImemBytes = $Mem.ImemPalavras * 4
+$DmemBytes = $Mem.DmemPalavras * 4
+$StackMargin = $Mem.PilhaMinima
 
 $AppDir = Join-Path $Apps $App
 if (-not (Test-Path $AppDir)) { Write-Error "Programa nao encontrado: $AppDir (use -List)" }
@@ -75,7 +80,7 @@ $flags = @(
     '-ffunction-sections', '-fdata-sections',
     "-I$Common",
     '-T', (Join-Path $Common 'link.ld'),
-    "-Wl,--gc-sections,--no-check-sections,-Map=$(Join-Path $Out "$App.map")",
+    "-Wl,--gc-sections,--no-check-sections,--defsym=__imem_bytes=$ImemBytes,--defsym=__dmem_bytes=$DmemBytes,-Map=$(Join-Path $Out "$App.map")",
     '-o', $elf
 )
 Run $gcc ($flags + $srcs + @('-lgcc'))

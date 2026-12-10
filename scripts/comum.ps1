@@ -40,6 +40,49 @@ function Get-PastaRuns { [IO.Path]::ChangeExtension((Get-ProjetoVivado), 'runs')
 # Pasta dos programas (software/apps).
 function Get-PastaApps { Get-Caminho 'RISCV_PASTA_APPS' 'apps' 'software\apps' 'Pasta de apps nao encontrada' }
 
+# Tamanho das memorias, so do processador.json: memorias.imem.palavras e memorias.dmem.palavras
+# (palavras de 32 bits, inteiro > 0) e memorias.dmem.pilhaMinima (bytes livres exigidos para a pilha,
+# inteiro >= 0). Sem o arquivo ou sem um dos campos o script para: nao ha valor padrao.
+function Get-Memorias {
+    $f = Join-Path $RaizRepo 'processador.json'
+    $d = Get-Descritor
+    if (-not $d) { Write-Error "processador.json nao encontrado: $f (tamanho das memorias em memorias.imem.palavras, memorias.dmem.palavras e memorias.dmem.pilhaMinima)" -ErrorAction Stop }
+    $v = @{}
+    foreach ($c in @(@('imem', 'palavras', 1), @('dmem', 'palavras', 1), @('dmem', 'pilhaMinima', 0))) {
+        $x = $null
+        if ($d.memorias -and $d.memorias.($c[0])) { $x = $d.memorias.($c[0]).($c[1]) }
+        $campo = "memorias.$($c[0]).$($c[1])"
+        if ($null -eq $x) { Write-Error "processador.json sem o campo $campo`: $f" -ErrorAction Stop }
+        if (-not ($x -is [int] -or $x -is [long]) -or $x -lt $c[2]) {
+            Write-Error "processador.json com valor invalido em $campo ($(ConvertTo-Json $x -Compress); precisa ser inteiro >= $($c[2])): $f" -ErrorAction Stop
+        }
+        $v[$campo] = [int]$x
+    }
+    [pscustomobject]@{ ImemPalavras = $v['memorias.imem.palavras']; DmemPalavras = $v['memorias.dmem.palavras']; PilhaMinima = $v['memorias.dmem.pilhaMinima'] }
+}
+
+# Confere o RTL com o processador.json, lendo o texto (sem compilar): INSTR_MEM_DEPTH e DATA_MEM_DEPTH
+# do core.sv (padrao dos parametros, usado pelo top_core) e do tb_core.sv (localparams passadas ao
+# core) iguais a memorias.imem.palavras e memorias.dmem.palavras. Cada um precisa aparecer uma vez
+# so em cada arquivo, como "parameter int NOME = N" ou "localparam int NOME = N".
+function Assert-MemoriasRtl($Mem) {
+    $srcs = Get-PastaSrcs
+    $difs = @()
+    foreach ($f in @((Join-Path $srcs 'sources_1\new\core.sv'), (Join-Path $srcs 'sim_1\new\tb_core.sv'))) {
+        if (-not (Test-Path -LiteralPath $f)) { Write-Error "Arquivo do RTL nao encontrado: $f" -ErrorAction Stop }
+        $txt = [IO.File]::ReadAllText($f)
+        foreach ($p in @(@('INSTR_MEM_DEPTH', 'imem', $Mem.ImemPalavras), @('DATA_MEM_DEPTH', 'dmem', $Mem.DmemPalavras))) {
+            $ms = [regex]::Matches($txt, "(?m)^\s*(?:parameter|localparam)\s+int\s+$($p[0])\s*=\s*(\d+)")
+            if ($ms.Count -ne 1) { Write-Error "$($p[0]) nao encontrado (ou repetido) em $f" -ErrorAction Stop }
+            $n = [int]$ms[0].Groups[1].Value
+            if ($n -ne $p[2]) { $difs += "$($p[0]) = $n em $(Split-Path -Leaf $f)" }
+        }
+    }
+    if ($difs.Count) {
+        Write-Error ("Tamanho das memorias no RTL diferente do processador.json (imem $($Mem.ImemPalavras), dmem $($Mem.DmemPalavras) palavras): " + ($difs -join ', ')) -ErrorAction Stop
+    }
+}
+
 # Roda o software/build_sw.ps1 <App> num powershell filho, com stdout e stderr em $Log (UTF-16, como o
 # "*>" que era usado antes), e devolve o codigo de saida. O stderr do filho nao pode virar
 # NativeCommandError: com o $ErrorActionPreference = 'Stop' de quem chama, ele abortaria o script antes

@@ -11,6 +11,8 @@
 
 .NOTES
     Saida de cada testbench em build/sim/<tb>/ (ignorado pelo git).
+    Antes, confere o core.sv e o tb_core.sv com o tamanho das memorias do processador.json
+    (memorias.*.palavras); se nao bater ou faltar, para com erro sem simular.
     Codigo de saida: 0 se todos passaram, 1 caso contrario.
 #>
 param(
@@ -84,6 +86,7 @@ if (-not $Testbench -or $Testbench -contains 'all') { $Testbench = @($Tests.Keys
 Start-Registro 'run_tb' $PSBoundParameters $null
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
 
+Assert-MemoriasRtl (Get-Memorias)   # core.sv e tb_core.sv com o tamanho das memorias do processador.json
 foreach ($tb in $Testbench) {
     if (-not $Tests.Contains($tb)) { Write-Error "Testbench desconhecido: $tb (use -List)" }
 }

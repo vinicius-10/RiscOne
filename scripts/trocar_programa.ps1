@@ -22,6 +22,9 @@
       os logs do xsim (tb_netlist_program sem reset, partindo do estado da configuracao).
     O checkpoint base precisa ter a IMEM como LUTRAM (P1b, porta de escrita): numa ROM em LUTs o
     programa esta espalhado na logica e nao ha o que trocar.
+    Tamanho das memorias (palavras) so do processador.json (memorias.imem.palavras e
+    memorias.dmem.palavras; sem eles o script para com erro): base de outro tamanho falha na
+    conferencia da cobertura e nada e gerado.
     Codigo de saida: 0 se tudo deu certo, 1 se a simulacao falhou, 2 se o Vivado falhou.
 #>
 param(
@@ -46,6 +49,7 @@ $Tcl    = Join-Path $PSScriptRoot 'trocar_programa.tcl'
 Start-Registro 'trocar_programa' $PSBoundParameters (Join-Path $Out 'vivado.log')
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
 
+$Mem = Get-Memorias   # tamanho das memorias do processador.json (vai para o .tcl)
 if ([bool]$Base -eq [bool]$Run) { Write-Error 'Informe a base: -Base <tag do synth.ps1> ou -Run <impl_N do projeto> (so um)' }
 if ($Base) {
     $Dcp     = Join-Path $Root "build\synth\$Base\top_core_routed.dcp"
@@ -92,7 +96,7 @@ $fwd = { param($x) $x -replace '\\', '/' }
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $code = Invoke-Tool 'vivado' @('-mode', 'batch', '-nojournal', '-log', 'vivado.log', '-source', (& $fwd $Tcl),
                               '-tclargs', (& $fwd $Dcp), 'program_bytes.mem', 'data.mem', $modo, $(if ($Sim) { 'sim' } else { 'nosim' }),
-                              (& $fwd $BaseMem)) 'stdout'
+                              (& $fwd $BaseMem), $Mem.ImemPalavras, $Mem.DmemPalavras) 'stdout'
 $sw.Stop()
 $log = Get-Content (Join-Path $Out 'vivado.log') -ErrorAction SilentlyContinue
 $log | Where-Object { $_ -match '^TROCA:' } | ForEach-Object { Write-Host ($_ -replace '^TROCA:\s*', '') }

@@ -9,17 +9,18 @@
  * nao para junto do codigo. Como as duas regioes se sobrepoem em endereco,
  * o link usa --no-check-sections (ver software/build_sw.ps1).
  *
- * Tamanhos: IMEM 4 KiB (INSTR_MEM_DEPTH = 1024 palavras) e DMEM 1 KiB
- * (DATA_MEM_DEPTH = 256 palavras). Se mudar os parametros no core, ajuste
- * LENGTH abaixo e os tamanhos no software/build_sw.ps1.
+ * Tamanhos: vem do processador.json (memorias.imem.palavras e
+ * memorias.dmem.palavras); o software/build_sw.ps1 os passa em bytes com
+ * --defsym=__imem_bytes=N e --defsym=__dmem_bytes=N. Sem eles o link falha
+ * ("invalid length for memory region").
  */
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 
 MEMORY
 {
-    IMEM (rx)  : ORIGIN = 0x00000000, LENGTH = 4K
-    DMEM (rw)  : ORIGIN = 0x00000000, LENGTH = 1K
+    IMEM (rx)  : ORIGIN = 0x00000000, LENGTH = __imem_bytes
+    DMEM (rw)  : ORIGIN = 0x00000000, LENGTH = __dmem_bytes
 }
 
 SECTIONS

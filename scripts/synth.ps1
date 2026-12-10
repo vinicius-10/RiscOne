@@ -27,6 +27,9 @@
     Cada execucao acrescenta uma linha em build/synth/historico.csv.
     Com -Bitstream: top_core.bit (gerado mesmo com o timing violado), linha "Bitstream:" no resumo e
     "bitstream: <caminho>" no fim do console.
+    Antes de rodar, confere o core.sv e o tb_core.sv com o tamanho das memorias do processador.json
+    (memorias.*.palavras; erro sem apagar nada se nao bater ou faltar). A ultima linha do resumo.txt
+    (so do arquivo) e "memorias imem=<palavras> dmem=<palavras>", lida do vivado.log.
     Codigo de saida: 0 se o timing fecha (WNS >= 0), 1 se viola, 2 se o Vivado falhou (inclusive o
     write_bitstream).
 #>
@@ -73,6 +76,8 @@ Start-Registro 'synth' $PSBoundParameters $(if ($ParseOnly) { $null } else { Joi
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
 if ($Bitstream -and $SynthOnly) { Write-Error '-Bitstream precisa do place e route: nao use junto com -SynthOnly' }
 if ($Bitstream) { $SaveDcp = $true }   # a base nova tambem serve para trocar o programa depois
+# core.sv e tb_core.sv com o tamanho das memorias do processador.json (antes de apagar a pasta da tag)
+if (-not $ParseOnly) { Assert-MemoriasRtl (Get-Memorias) }
 
 # Ordem: packages antes dos modulos que os importam.
 $Pkgs = 'opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg'
@@ -279,7 +284,23 @@ if (Test-Path $famFile) {
 $r.Add('')
 $r.Add('Area por modulo: util_hier.rpt | caminhos: timing.rpt, paths.rpt, familias_det.txt | log: vivado.log')
 
-[IO.File]::WriteAllLines((Join-Path $Out 'resumo.txt'), $r, (New-Object System.Text.UTF8Encoding $false))
+# Tamanho das memorias da base (palavras), so no resumo.txt (nao no console): MEM_DEPTH com que o
+# Vivado sintetizou instruction_memory e data_memory, lido do vivado.log (vale no -ParseOnly). Sem
+# ele no log a linha nao e escrita (a extensao do VS Code trata como "tamanho desconhecido").
+function Get-MemDepthLog([string]$Modulo) {
+    $em = $false
+    foreach ($l in $log) {
+        if ($l -match "(?<!done )synthesizing module '$Modulo'") { $em = $true; continue }
+        if ($em -and $l -match "^\s*Parameter MEM_DEPTH bound to: 32'sb([01]+)") { return [Convert]::ToInt64($Matches[1], 2) }
+        if ($em -and $l -match 'synthesizing module') { return $null }
+    }
+    $null
+}
+$arqResumo = @($r)
+$wImem = Get-MemDepthLog 'instruction_memory'
+$wDmem = Get-MemDepthLog 'data_memory'
+if ($wImem -and $wDmem) { $arqResumo += "memorias imem=$wImem dmem=$wDmem" }
+[IO.File]::WriteAllLines((Join-Path $Out 'resumo.txt'), $arqResumo, (New-Object System.Text.UTF8Encoding $false))
 $r | ForEach-Object { Write-Host $_ }
 if ($Bitstream) { Write-Host "bitstream: $bitFile" }
 
