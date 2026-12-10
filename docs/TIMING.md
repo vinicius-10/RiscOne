@@ -66,11 +66,70 @@ Sempre compare runs com o **mesmo programa** (coluna Programa): a síntese otimi
 | 2026-12-08 | p1a / p1a_sel (protótipo) | placa / selftest | IMEM só com atributos (`ram_style = "distributed"`, `keep_hierarchy`, `DONT_TOUCH`) | −0,545 / −0,097 | 94,8 / 99,0 | 1220 / 1217 | 172 | 99 | 0 | **não segura**: a síntese ainda faz ROM em LUTs e poda conforme o programa |
 | 2026-12-08 | p1b / p1b_sel / p1b_max (protótipo A) | placa / selftest | IMEM LUTRAM 1024×32 gravável por SW na janela `0x2000_0000` (branch `worktree-agent-a1ddcef13decb38d9`) | −0,745 / −0,745 / −0,476 | 93,1 / 95,5 | 1885 / 1885 / 1900 | 876 | 99 | 0 | sem poda (dois programas idênticos). Crítico: `instr_reg` → RF → comparador → próximo PC → RAMD64E (fanout ~880) → `instr_reg` |
 | 2026-12-08 | protoB / _sel / _max (protótipo B) | placa / selftest | IMEM em BRAM (`xpm_memory_sprom`, saída registrada no lugar do `instr_reg`; branch `worktree-agent-ad7280dcf4fdb221c`) | −2,645 / −2,645 / −0,763 | 79,1 / 92,9 | 1045 / 1045 / 1066 | 172 | 67 | 1 | sem poda; clock-to-out da BRAM 2,45 ns no início de todos os caminhos |
+| 2026-12-10 | lit_base | placa | estado atual (`main` `8d304c2`, IMEM LUTRAM gravável) com a estratégia da impl_6 da GUI (`Performance_ExtraTimingOpt`) | +0,047 | 100,5 | 1875 | 876 | 99 | 0 | reproduz o run impl_6 da GUI (+0,047). Nova referência da rodada de 10/12 |
+| 2026-12-10 | lit_pA, lit_pB, lit_pB2, lit_pC (protótipos) | placa | pA/pB/pB2/pC refeitos sobre `lit_base`, estratégia da impl_6 | −0,225 a −0,597 | | 1777–1875 | 876 | 99–112 | 0 | **todos piores**; ver seção "Rodada de 10/12/2026" |
+| 2026-12-10 | lit_dsel, lit_dsub, lit_pB2sub, lit_ad, lit_waddr (protótipos) | placa | decodificação rasa e somador próprio para a escrita da IMEM, estratégia da impl_6 | −0,743 a +0,046 | | 1842–1935 | 876 | 99–111 | 0 | **nenhum ganha**; o melhor (`lit_ad`) empata com a base. Ver "Rodada de 10/12/2026" |
+| 2026-12-10 | lit_rb (protótipo) | placa | barramento de resultados: `AUIPC` pelo somador do alvo, `PC+4` direto no write-back, sem o mux A da ALU (plano `docs/planos/2026-12-10-barramento-resultados.md`) | −0,775 | 92,8 | 1993 | 876 | 108 | 0 | **não entra**: −0,82 ns e +118 LUTs contra `lit_base` |
 | 2026-12-08 | protoC / _sel / _max (protótipo C) | placa / selftest | IMEM LUTRAM gravável (outra implementação da P1b) + `STARTUPE2` + flash QSPI no `out3`/`in3` (branch `worktree-agent-a76d82c6d8d472236`) | −0,472 / −0,472 / −0,025 | 95,5 / 99,8 | 1861 / 1861 / 1902 | 876 | 102 | 0 | sem poda; mesmo crítico da P1b. A diferença para o p1b (~0,27 ns) é de placement entre duas implementações equivalentes |
 
 **Ruído de placement (03/11/2026):** o fluxo é determinístico para a mesma entrada (`base_mmio` = `addr_dedicado`), mas netlists quase iguais (`mmio_sem_leitura` × `mmio_somente_escrita`, 2 LUTs de diferença) deram WNS 0,47 ns diferentes. Diferenças de WNS abaixo de ~0,5 ns não provam melhora ou piora de RTL.
 
 **Conclusão da comparação com `a94a053`:** a diferença entre o "≈ -4,6 ns" e o "-12,1 ns" vem do **programa** (placa × selftest), não do commit. Com o mesmo programa, `ff61b04` × `a94a053` dá −11,8 × −12,1 (selftest) e −4,7 × −5,4 (placa): ambas dentro da variação de placement de um design dominado pela RAM em FFs. Não foi revertido (`a94a053` traz decodificação estrita e escrita por faixa de byte no MMIO, que são funcionais).
+
+## Rodada de 10/12/2026 (protótipos dos artigos refeitos com a IMEM gravável)
+
+Pergunta: com a IMEM em LUTRAM gravável (troca de programa sem síntese), os protótipos de 25/11 ainda rendem? Base `lit_base` = `main` `8d304c2`. Fluxo da implementação 6 da GUI (`Performance_ExtraTimingOpt`): `opt_design`, `place_design -directive ExtraTimingOpt`, `phys_opt_design -directive Explore`, `route_design -directive NoTimingRelaxation`, sem `phys_opt` pós-route. Medido com uma cópia do `synth.ps1` com o parâmetro `-PhysOptDirective` (só nos protótipos, em `build/prototipos/lit_*`, fora do git). O RTL dos protótipos foi reescrito a partir da descrição de 25/11 (só o pB2 estava salvo). pA, pB e pC passam 12/12 testbenches; o pB2 passa nos testes de sistema e falha em `tb_alu`/`tb_execution`, que não conhecem a porta nova (como em 30/11).
+
+| Tag | WNS (ns) | TNS / endpoints | LUTs | próximo PC | RF via RAM (load) | RF sem RAM (ALU) | store |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| lit_base | **+0,047** | 0 / 0 | 1875 | +0,287 | +0,047 | +0,213 | +0,331 |
+| lit_pA | −0,225 | −1,899 / 22 | 1874 | −0,092 | −0,225 | −0,165 | +0,556 |
+| lit_pB | −0,597 | −14,248 / 66 | 1795 | −0,492 | −0,377 | −0,597 | +0,344 |
+| lit_pB2 | −0,471 | −8,832 / 49 | 1777 | −0,243 | +0,139 | −0,471 | +0,200 |
+| lit_pC | −0,454 | −4,276 / 26 | 1875 | −0,454 | −0,234 | −0,250 | +0,601 |
+
+- **Nenhum ganha.** pA e pC pioram como em 25/11. O pB2, que era o único que ganhava, agora perde 0,52 ns (no limite do ruído de ~0,5 ns), e só economiza 98 LUTs (eram 119).
+- **Por que o pB2 deixou de render:** em 25/11 a família da ALU passava pelo deslocador e ele a encurtava. Agora as famílias estão empatadas em volta da IMEM gravável (próximo PC → RAMD64E com fanout ~880). O pior caminho do pB2 é instrução → decodificação do operando B → somador da ALU (8 CARRY4) → RF, com 16 níveis: o deslocador saiu do caminho, mas o placement mudou e o somador piorou.
+- Medido só no fluxo da impl_6; o padrão e o `-MaxEffort` não foram refeitos.
+
+### Decodificação rasa e somador de escrita da IMEM
+
+Mesma base e mesmo fluxo. A decodificação rasa dos seletores já tinha sido testada em 21/11 (`ad`, `ac2s`); aqui foi refeita (o código do `ad` não foi guardado, então `lit_ad` é uma reimplementação) e ganhou a variante `is_sub` pelos fios, que não tinha sido medida. Os testes de sistema passam em todos. `tb_control_unit`/`tb_decoder` falham em `lit_dsel`/`lit_ad` porque os seletores passam a ter outro valor onde o datapath não os usa; `tb_alu`/`tb_execution` falham em `lit_dsub`/`lit_pB2sub` pelas portas novas.
+
+Folga por família em ns (níveis de lógica entre parênteses):
+
+| Tag | Mudança | WNS | LUTs | próximo PC | load | ALU → RF | store |
+| :-- | :-- | --: | --: | --: | --: | --: | --: |
+| lit_base | — | +0,047 | 1875 | +0,287 (11) | +0,047 (12) | +0,213 (9) | +0,331 (8) |
+| lit_dsel | seletores A/B direto dos bits da instrução | −0,112 | 1900 | −0,069 (10) | +0,536 (10) | −0,112 (10) | +1,033 (7) |
+| lit_dsub | `is_sub` e seleção de SLT por 1 LUT a partir da instrução (portas novas na `alu`) | −0,129 | 1935 | −0,041 (12) | +0,125 (11) | −0,129 (17) | +1,206 (6) |
+| lit_pB2sub | pB2 + `is_sub` pelos fios | −0,743 | 1842 | −0,627 (12) | −0,743 (11) | −0,577 (10) | +0,797 (9) |
+| lit_ad | seletores A/B + `alu_control` + imediato rasos | +0,046 | 1851 | +0,175 (11) | +0,046 (12) | +0,190 (10) | +0,974 (9) |
+| lit_waddr | somador próprio de 12 bits (`keep`) para o endereço de escrita da IMEM | −0,607 | 1920 | −0,456 (12) | −0,607 (11) | −0,310 (16) | +0,178 (9) |
+
+- **Decodificação rasa:** continua sem ganho, como em 21/11. `lit_ad` empata com a base (−24 LUTs, dentro do ruído). `lit_dsel` encurta o load em 2 níveis, mas a ALU passa a ser o pior caminho.
+- **`is_sub` pelos fios:** não melhora nem sobre a base nem sobre o pB2.
+- **`lit_waddr`:** o fanout da rede de endereço da DMEM caiu de 1026 para 146, como esperado, mas o atraso dessa rede não caiu (1,20 → 1,35 ns) e o WNS piorou 0,65 ns. Neste placement, cortar o fanout não encurtou a rede.
+- Só o fluxo da impl_6 foi medido. Diferenças abaixo de ~0,5 ns são ruído de placement.
+
+### Barramento de resultados (operandos)
+
+Plano `docs/planos/2026-12-10-barramento-resultados.md`. `AUIPC` passa a usar o `PC + imm` do somador do alvo de desvio, `JAL`/`JALR` gravam `PC+4` direto no write-back (mux de 4 fontes), o mux A da ALU some e o B vira 2:1. Critério: entrar só se o WNS na impl_6 passasse o da base. Testes de sistema 4/4.
+
+| Tag | WNS (ns) | LUTs | F7 | próximo PC | load | ALU → RF | store |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| lit_base | +0,047 | 1875 | 130 | +0,287 (11) | +0,047 (12) | +0,213 (9) | +0,331 (8) |
+| lit_rb | −0,775 | 1993 | 162 | −0,775 (12) | −0,547 (12) | −0,245 (10) | +0,456 (8) |
+
+- **Não entra.** Em vez de economizar LUTs, gastou 118 a mais.
+- **Próximo PC** foi a família que mais piorou (−1,06 ns). Era o risco apontado no plano: o `write_back` passa a carregar a saída do somador do alvo, que alimenta o mux do próximo PC e a IMEM.
+- Medido só na impl_6, uma vez.
+
+## Nota para o TCC: o caminho crítico muda com a estratégia de implementação
+
+Com o mesmo RTL, só trocar a estratégia de implementação (o posicionamento) muda qual é o caminho crítico. Exemplo de 10/12/2026: na `impl_6` (`Performance_ExtraTimingOpt`, WNS +0,047 ns) o pior caminho é o de um load (`LB`); na `impl_3` (`Performance_Auto_1`, WNS −0,137 ns) é o de um desvio condicional.
+
+**Pendente:** refazer esse teste com o RTL final, para ver como ficou. Os números acima só valem para o RTL atual.
 
 ## Rodada de 25/11/2026 (ideias dos artigos, [REFERENCIAS_ARTIGOS.md](REFERENCIAS_ARTIGOS.md))
 
