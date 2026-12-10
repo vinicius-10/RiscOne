@@ -4,6 +4,7 @@
 
 .EXAMPLE
     .\scripts\programar_placa.ps1 -Detect                 # so confere se a placa esta conectada
+    .\scripts\programar_placa.ps1 -Detect -Rapido         # idem pelo USB do Windows, sem abrir o Vivado (~1,5 s)
     .\scripts\programar_placa.ps1 leds                    # build/programa/leds/top_core.bit (trocar_programa.ps1)
     .\scripts\programar_placa.ps1 -Run impl_3             # bitstream gerado na GUI para a implementacao impl_3
     .\scripts\programar_placa.ps1 -Bit D:\caminho\x.bit   # qualquer .bit
@@ -14,6 +15,8 @@
     Usa scripts/programar_placa.tcl. Saida em build/placa/ (ignorado pelo git): vivado.log, stdout.txt.
     Codigo de saida: 0 se gravou (ou, com -Detect, se a placa foi encontrada), 2 se o Vivado falhou,
     3 se nenhuma placa foi encontrada.
+    -Detect -Rapido so ve o adaptador USB-JTAG da Digilent (nao abre o JTAG nem confere o FPGA) e nao
+    escreve nada em build/placa/.
 #>
 param(
     [Parameter(Position = 0)]
@@ -21,6 +24,7 @@ param(
     [string]$Bit,                 # ou: caminho de um .bit
     [string]$Run,                 # ou: <projeto do Vivado>.runs/<Run>/top_core.bit (GUI)
     [switch]$Detect,              # so detecta a placa, sem gravar
+    [switch]$Rapido,              # com -Detect: procura o adaptador USB-JTAG no Windows, sem abrir o Vivado
     [int]$TimeoutMin = 5,
     [string]$VivadoBin = $(if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { 'D:\ProgramFiles\AMDVitis\2025.2\Vivado\bin' })
 )
@@ -30,6 +34,27 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Out  = Join-Path $Root 'build\placa'
 $Tcl  = Join-Path $PSScriptRoot 'programar_placa.tcl'
+
+if ($Rapido) {
+    if (-not $Detect) { Write-Error 'Use -Rapido junto com -Detect' }
+    # Adaptador USB-JTAG da Nexys A7: FTDI FT2232H (dispositivo composto USB\VID_0403&PID_6010\<serie>) que
+    # se apresenta ao barramento como "Digilent USB Device" (EEPROM gravada pela Digilent; um FT2232H
+    # qualquer se apresenta com outro nome). Consulta pelo CIM: nao precisa de administrador.
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $motivo = 'nenhum adaptador USB-JTAG da Digilent conectado (USB\VID_0403&PID_6010)'
+    foreach ($d in @(Get-CimInstance Win32_PnPEntity -Filter "DeviceID LIKE 'USB\\VID_0403&PID_6010\\%'")) {
+        $p = Invoke-CimMethod -InputObject $d -MethodName GetDeviceProperties `
+            -Arguments @{ devicePropertyKeys = @('DEVPKEY_Device_BusReportedDeviceDesc') }
+        $desc = $p.deviceProperties[0].Data
+        if ($desc -notmatch 'Digilent') { continue }
+        if ($d.Status -ne 'OK') { $motivo = "adaptador $($d.DeviceID) ($desc) com status $($d.Status)"; continue }
+        Write-Host "adaptador $($d.DeviceID) ($desc)"
+        Write-Host ("placa encontrada ({0:N1} s)" -f $sw.Elapsed.TotalSeconds) -ForegroundColor Green
+        exit 0
+    }
+    Write-Host "SEM_PLACA $motivo"
+    Write-Host 'Placa nao encontrada.' -ForegroundColor Red; exit 3
+}
 
 if (-not $Detect) {
     $n = @($App, $Bit, $Run | Where-Object { $_ }).Count
