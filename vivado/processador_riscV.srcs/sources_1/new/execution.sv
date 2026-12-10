@@ -58,6 +58,9 @@
  *                    caminho ate a memoria de dados.
  * @retval mem_io_o Endereco de load/store no espaco de MMIO
  *                  (`mem_addr_o[31:28] == 4'h4`).
+ * @retval mem_imem_o Endereco de load/store na janela de escrita da memoria de
+ *                    instrucoes (mem_addr_o[31:28] == 4'h2), calculado como o
+ *                    mem_io_o.
  * @retval mem_page0_o Endereco de load/store nos primeiros 4 KiB
  *                     (`mem_addr_o[31:12] == 0`).
  *
@@ -89,6 +92,7 @@ module execution
     output logic            branch_taken_o,
     output logic [XLEN-1:0] mem_addr_o,
     output logic            mem_io_o,
+    output logic            mem_imem_o,
     output logic            mem_page0_o
 );
 
@@ -205,6 +209,7 @@ module execution
     logic [12:0] addr_low;
     logic [19:0] rs1_hi;
     logic        io_dec, io_mid, io_inc;
+    logic        imem_dec, imem_mid, imem_inc;
     logic        page0_dec, page0_mid, page0_inc;
 
     assign addr_low = {1'b0, reg_data1_i[11:0]} + {1'b0, imm_i[11:0]};
@@ -216,15 +221,20 @@ module execution
     // rs1_hi - 1: o nibble alto so muda se rs1_hi[15:0] for todo 0.
     assign io_dec    = (rs1_hi[15:0] == 16'h0000) ? (rs1_hi[19:16] == 4'h5) : io_mid;
 
+    // Janela da IMEM (0x2000_0000): mesma conta do MMIO com o nibble 2.
+    assign imem_mid  = (rs1_hi[19:16] == 4'h2);
+    assign imem_inc  = (rs1_hi[15:0] == 16'hFFFF) ? (rs1_hi[19:16] == 4'h1) : imem_mid;
+    assign imem_dec  = (rs1_hi[15:0] == 16'h0000) ? (rs1_hi[19:16] == 4'h3) : imem_mid;
+
     assign page0_mid = (rs1_hi == 20'h00000);
     assign page0_inc = (rs1_hi == 20'hFFFFF);   // rs1_hi + 1 == 0
     assign page0_dec = (rs1_hi == 20'h00001);   // rs1_hi - 1 == 0
 
     always_comb begin
         case ({imm_i[11], addr_low[12]})
-            2'b01:   begin mem_io_o = io_inc; mem_page0_o = page0_inc; end // imm >= 0, carry
-            2'b10:   begin mem_io_o = io_dec; mem_page0_o = page0_dec; end // imm < 0, sem carry
-            default: begin mem_io_o = io_mid; mem_page0_o = page0_mid; end
+            2'b01:   begin mem_io_o = io_inc; mem_imem_o = imem_inc; mem_page0_o = page0_inc; end // imm >= 0, carry
+            2'b10:   begin mem_io_o = io_dec; mem_imem_o = imem_dec; mem_page0_o = page0_dec; end // imm < 0, sem carry
+            default: begin mem_io_o = io_mid; mem_imem_o = imem_mid; mem_page0_o = page0_mid; end
         endcase
     end
 

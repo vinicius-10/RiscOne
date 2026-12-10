@@ -97,6 +97,8 @@ module core #(
     logic [XLEN-1:0] data_memory_addr;
     logic            data_memory_addr_io;     // endereco no MMIO (sem esperar o somador)
     logic            data_memory_addr_page0;  // endereco nos primeiros 4 KiB (idem)
+    logic            imem_addr_window;        // endereco na janela da IMEM, 0x2000_0000 (idem)
+    logic            imem_write_enable;       // SW na janela: grava a palavra na IMEM
     logic [XLEN-1:0] write_back_data;
     logic            pc_write_enable;
     logic            branch_taken;
@@ -121,6 +123,9 @@ module core #(
         .pc_write_i  (pc_write_enable),
         .pc_branch_i (branch_taken),
         .new_pc_i    (pc_branch),
+        .imem_we_i   (imem_write_enable),
+        .imem_waddr_i(data_memory_addr),
+        .imem_wdata_i(rs2_data),
         .instr_o     (instruction),
         .pc_o        (pc),
         .pc_next     (pc_next)
@@ -163,8 +168,14 @@ module core #(
         .branch_taken_o  (branch_taken),
         .mem_addr_o      (data_memory_addr),
         .mem_io_o        (data_memory_addr_io),
+        .mem_imem_o      (imem_addr_window),
         .mem_page0_o     (data_memory_addr_page0)
     );
+
+    // Escrita na IMEM: só SW na janela 0x2000_0000 (SB/SH são ignorados). A
+    // data_memory não grava nesse endereço (fora da RAM e do MMIO).
+    assign imem_write_enable = data_memory_write_enable & imem_addr_window &
+                               (data_memory_width == MEM_WIDTH_WORD);
 
     data_memory #(
         .XLEN(XLEN),

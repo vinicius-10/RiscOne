@@ -49,6 +49,9 @@
  * @param pc_write_i Habilita a atualização do contador de programa; em 0, o PC é mantido.
  * @param pc_branch_i Sinal de controle do tipo de atualização do PC. 0 = incrementa; 1 = carrega new_pc_i.
  * @param reset_i Reset síncrono ativo em nível alto: na borda, PC = 0 e instrução = palavra 0.
+ * @param imem_we_i Escrita de uma palavra na memória de instruções (SW na janela da IMEM).
+ * @param imem_waddr_i Endereço de byte da escrita na memória de instruções.
+ * @param imem_wdata_i Palavra escrita na memória de instruções.
  * @retval instr_o Instrução do endereço atual do PC, registrada na mesma borda que o PC.
  * @retval pc_o Valor atual do contador de programa. Valor padrão após reset: 0.
  * @retval pc_next Próximo PC sequencial (PC + 4).
@@ -64,6 +67,9 @@ module search #(
     input  logic              pc_write_i,  // Enable para atualização do PC
     input  logic              pc_branch_i, // Seleção de desvio (1 = salto, 0 = PC+4)
     input  logic [XLEN-1:0]   new_pc_i,    // Endereço de destino do salto/branch
+    input  logic              imem_we_i,    // Escrita na memória de instruções
+    input  logic [XLEN-1:0]   imem_waddr_i, // Endereço de byte da escrita
+    input  logic [XLEN-1:0]   imem_wdata_i, // Palavra escrita
     output logic [XLEN-1:0]   instr_o,     // Instrução do PC atual (registrada)
     output logic [XLEN-1:0]   pc_o,        // PC da instrução atual
     output logic [XLEN-1:0]   pc_next      // Próximo PC sequencial (PC + 4)
@@ -107,11 +113,17 @@ module search #(
         instr_reg <= rom_data;
     end
 
+    // DONT_TOUCH: a síntese não pode podar nem fundir a memória com a lógica
+    // em volta (o programa tem que poder ser trocado depois).
     instruction_memory #(
         .XLEN(XLEN),
         .MEM_DEPTH(MEM_DEPTH),
         .MEM_FILE(MEM_FILE)
     ) instr_mem (
+        .clk     (clk),
+        .we_i    (imem_we_i),
+        .waddr_i (imem_waddr_i),
+        .wdata_i (imem_wdata_i),
         .addr_i  (pc_sel),
         .instr_o (rom_data)
     );
