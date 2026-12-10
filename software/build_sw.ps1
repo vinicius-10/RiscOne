@@ -14,6 +14,8 @@
     program_bytes.mem: uma palavra de 32 bits por linha (+ comentario com a instrucao).
     data.mem: um byte por token, em ordem de endereco (byte do endereco 0 primeiro).
     -Install guarda os .mem atuais em software/build/_backup/<data-hora>/ antes de sobrescrever.
+    Pasta dos apps e projeto do Vivado configuraveis (docs/CONTRATO_SCRIPTS.md): $env:RISCV_PASTA_APPS e
+    $env:RISCV_PROJETO_VIVADO, senao "pastas" do processador.json, senao software/apps e vivado/processador_riscV.xpr.
 #>
 param(
     [Parameter(Position = 0)]
@@ -25,10 +27,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root   = Split-Path -Parent $PSScriptRoot
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\comum.ps1')
 $Common = Join-Path $PSScriptRoot 'common'
-$Apps   = Join-Path $PSScriptRoot 'apps'
-$MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
+$Apps   = Get-PastaApps   # software/apps, ou $env:RISCV_PASTA_APPS / pastas.apps do processador.json
 # Tamanho das memorias (INSTR_MEM_DEPTH = 1024 e DATA_MEM_DEPTH = 256 palavras no
 # core). Manter igual ao link.ld.
 $ImemBytes = 4096
@@ -144,6 +145,7 @@ Write-Host ("{0}: codigo {1} B / {2} B, dados {3} B, dados+bss ate 0x{4:X} (pilh
 Write-Host "saida: $Out"
 
 if ($Install) {
+    $MemDir = Join-Path (Get-PastaSrcs) 'sources_1\imports\new'
     $bk = Join-Path $PSScriptRoot ("build\_backup\" + (Get-Date -Format 'yyyyMMdd_HHmmss'))
     New-Item -ItemType Directory -Force $bk | Out-Null
     Copy-Item (Join-Path $MemDir '*.mem') $bk

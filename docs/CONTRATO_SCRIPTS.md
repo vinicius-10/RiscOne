@@ -19,8 +19,26 @@ comentários), UTF-8; quem lê tolera o BOM e ignora os campos que não conhece.
 | `contrato` | Versão do contrato dos scripts, `MAIOR.MENOR.CORREÇÃO` (SemVer, regra abaixo) |
 | `top` | Módulo top da síntese (`top_core`) |
 | `memorias.imem.arquivo`, `memorias.dmem.arquivo` | Nomes das imagens de memória (`program_bytes.mem`, `data.mem`) |
+| `pastas.projetoVivado` | Projeto do Vivado (`vivado/processador_riscV.xpr`); dele saem as pastas `<nome>.srcs` (RTL, testbenches, XDC, `.mem` instalados) e `<nome>.runs` (`-Run impl_N`) |
+| `pastas.apps` | Pasta dos programas (`software/apps`) |
 
-Nenhum script lê o descritor ainda.
+Os caminhos de `pastas` são relativos à raiz (absolutos também valem). Quem lê o descritor são as funções
+de `scripts/comum.ps1`, carregadas pelos cinco scripts.
+
+## Caminhos configuráveis
+
+O projeto do Vivado e a pasta dos apps vêm, nesta ordem de prioridade:
+
+1. da variável de ambiente (`RISCV_PROJETO_VIVADO` = caminho do `.xpr`; `RISCV_PASTA_APPS` = pasta dos apps),
+   com caminho absoluto ou relativo à raiz;
+2. de `pastas.projetoVivado` / `pastas.apps` do `processador.json`;
+3. do caminho de sempre (`vivado/processador_riscV.xpr`, `software/apps`).
+
+Se o caminho escolhido não existe, o script para com um `Write-Error` que diz o caminho e de onde ele veio,
+por exemplo `Projeto do Vivado nao encontrado: D:\x\y.xpr (de variavel RISCV_PROJETO_VIVADO)` (as origens
+são `variavel <nome>`, `processador.json, pastas.<campo>` e `caminho padrao`). O `build_sw.ps1` só precisa
+do projeto do Vivado no `-Install`; o `programar_placa.ps1`, só no `-Run`. As saídas continuam nos lugares
+de sempre (`build/`, `software/build/<app>/`).
 
 ## Versão do contrato
 
@@ -41,3 +59,4 @@ e passar o relatório para a sessão da extensão (que atualiza o FLUXO e os par
 | :-- | :-- | :-- |
 | 1.0.0 | 2026-12-10 | Descritor `processador.json` na raiz; os scripts são os de 09/12/2026 |
 | 1.1.0 | 2026-12-10 | Falha do `build_sw` dentro de outro script não aborta mais quem chamou (`NativeCommandError`). `run_tb.ps1`: status `BUILD`, detalhe com o erro do `build_sw` (linhas `error:` do gcc/ligador e a mensagem do `Write-Error`, numa linha) e `log:`, e segue para os próximos testbenches. `trocar_programa.ps1` e `synth.ps1`: imprimem as mesmas linhas de erro com 2 espaços e saem pelo `Write-Error` `build_sw.ps1 <app> falhou (ver <log>)`, código 1, sem abrir o Vivado. `build_sw.txt` passa a ter só o texto das linhas do filho (sem o envelope do erro do PowerShell); continua em UTF-16. Funções comuns em `scripts/comum.ps1` |
+| 1.2.0 | 2026-12-10 | Caminhos configuráveis: `pastas` no `processador.json` e as variáveis `RISCV_PROJETO_VIVADO` e `RISCV_PASTA_APPS` (seção acima) nos cinco scripts |

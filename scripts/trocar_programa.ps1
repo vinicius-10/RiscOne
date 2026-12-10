@@ -12,7 +12,8 @@
 
 .NOTES
     Base: -Base <tag> usa o checkpoint do synth.ps1 -SaveDcp e os .mem ao lado dele. -Run <impl_N>
-    usa a implementacao escolhida no Vivado (vivado/processador_riscV.runs/<Run>/, so leitura):
+    usa a implementacao escolhida no Vivado (<projeto>.runs/<Run>/, so leitura; o projeto vem de
+    $env:RISCV_PROJETO_VIVADO, do processador.json ou e o vivado/processador_riscV.xpr):
     top_core_postroute_physopt.dcp se existir (phys_opt depois do route), senao top_core_routed.dcp;
     o programa dela sao os .mem instalados em sources_1/imports/new (os da implementacao: se forem
     trocados depois, a conferencia da base falha e nada e gerado).
@@ -37,7 +38,8 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $Root   = Split-Path -Parent $PSScriptRoot
-$MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
+$Srcs   = Get-PastaSrcs   # <projeto do Vivado>.srcs (docs/CONTRATO_SCRIPTS.md)
+$MemDir = Join-Path $Srcs 'sources_1\imports\new'
 $Out    = Join-Path $Root "build\programa\$App"
 $Tcl    = Join-Path $PSScriptRoot 'trocar_programa.tcl'
 
@@ -47,7 +49,7 @@ if ($Base) {
     $BaseMem = Split-Path -Parent $Dcp
     if (-not (Test-Path $Dcp)) { Write-Error "Checkpoint base nao encontrado: $Dcp (rode synth.ps1 -Tag $Base -SaveDcp)" }
 } else {
-    $RunDir  = Join-Path $Root "vivado\processador_riscV.runs\$Run"
+    $RunDir  = Join-Path (Get-PastaRuns) $Run
     $Dcp     = @('top_core_postroute_physopt.dcp', 'top_core_routed.dcp') | ForEach-Object { Join-Path $RunDir $_ } |
                Where-Object { Test-Path $_ } | Select-Object -First 1
     $BaseMem = $MemDir
@@ -103,7 +105,7 @@ if (-not $CheckOnly) { Write-Host "bitstream: $(Join-Path $Out 'top_core.bit')" 
 
 if ($Sim) {
     # Netlist funcsim + tb_netlist_program sem reset (parte do estado da configuracao, como na placa).
-    $tb   = Join-Path $Root 'vivado\processador_riscV.srcs\sim_1\new\tb_netlist_program.sv'
+    $tb   = Join-Path $Srcs 'sim_1\new\tb_netlist_program.sv'
     $glbl = (Resolve-Path (Join-Path $VivadoBin '..\data\verilog\src\glbl.v')).Path
     $ok = (Invoke-Tool 'xvlog' @('top_core_funcsim.v', $glbl) 'compile_v') -eq 0
     $ok = $ok -and ((Invoke-Tool 'xvlog' @('--sv', $tb) 'compile_sv') -eq 0)

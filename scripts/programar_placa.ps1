@@ -19,13 +19,14 @@ param(
     [Parameter(Position = 0)]
     [string]$App,                 # build/programa/<App>/top_core.bit
     [string]$Bit,                 # ou: caminho de um .bit
-    [string]$Run,                 # ou: vivado/processador_riscV.runs/<Run>/top_core.bit (GUI)
+    [string]$Run,                 # ou: <projeto do Vivado>.runs/<Run>/top_core.bit (GUI)
     [switch]$Detect,              # so detecta a placa, sem gravar
     [int]$TimeoutMin = 5,
     [string]$VivadoBin = $(if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { 'D:\ProgramFiles\AMDVitis\2025.2\Vivado\bin' })
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'comum.ps1')
 $Root = Split-Path -Parent $PSScriptRoot
 $Out  = Join-Path $Root 'build\placa'
 $Tcl  = Join-Path $PSScriptRoot 'programar_placa.tcl'
@@ -34,7 +35,7 @@ if (-not $Detect) {
     $n = @($App, $Bit, $Run | Where-Object { $_ }).Count
     if ($n -ne 1) { Write-Error 'Informe o bitstream: <app>, -Bit <arquivo.bit> ou -Run <impl_N> (so um), ou use -Detect' }
     if ($App) { $Bit = Join-Path $Root "build\programa\$App\top_core.bit" }
-    if ($Run) { $Bit = Join-Path $Root "vivado\processador_riscV.runs\$Run\top_core.bit" }
+    if ($Run) { $Bit = Join-Path (Get-PastaRuns) "$Run\top_core.bit" }
     if (-not (Test-Path $Bit)) { Write-Error "Bitstream nao encontrado: $Bit" }
     $Bit = (Resolve-Path $Bit).Path
     $info = Get-Item $Bit

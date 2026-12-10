@@ -26,11 +26,12 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $Root  = Split-Path -Parent $PSScriptRoot
-$Rtl   = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\new'
-$Sim   = Join-Path $Root 'vivado\processador_riscV.srcs\sim_1\new'
+$Srcs  = Get-PastaSrcs   # <projeto do Vivado>.srcs (docs/CONTRATO_SCRIPTS.md)
+$Rtl   = Join-Path $Srcs 'sources_1\new'
+$Sim   = Join-Path $Srcs 'sim_1\new'
 $Build = Join-Path $Root 'build\sim'
 # Imagens de memoria referenciadas pelo .xpr (sintese e simulacao).
-$MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
+$MemDir = Join-Path $Srcs 'sources_1\imports\new'
 
 $Pkgs = @('opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg') |
     ForEach-Object { Join-Path $Rtl "$_.sv" }
