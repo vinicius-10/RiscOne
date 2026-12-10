@@ -35,6 +35,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'comum.ps1')
 $Root   = Split-Path -Parent $PSScriptRoot
 $MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
 $Out    = Join-Path $Root "build\programa\$App"
@@ -59,8 +60,11 @@ Get-ChildItem $Out -Force | Remove-Item -Recurse -Force
 if ($App -eq 'placa') {
     Copy-Item (Join-Path $MemDir '*.mem') $Out
 } else {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'software\build_sw.ps1') $App *> (Join-Path $Out 'build_sw.txt')
-    if ($LASTEXITCODE -ne 0) { Write-Error "build_sw.ps1 $App falhou (ver $(Join-Path $Out 'build_sw.txt'))" }
+    $swLog = Join-Path $Out 'build_sw.txt'
+    if ((Invoke-BuildSw $App $swLog) -ne 0) {
+        Get-BuildSwErro $swLog | ForEach-Object { Write-Host "  $_" }
+        Write-Error "build_sw.ps1 $App falhou (ver $swLog)"
+    }
     Copy-Item (Join-Path $Root "software\build\$App\*.mem") $Out
 }
 

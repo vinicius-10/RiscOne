@@ -24,6 +24,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'comum.ps1')
 $Root  = Split-Path -Parent $PSScriptRoot
 $Rtl   = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\new'
 $Sim   = Join-Path $Root 'vivado\processador_riscV.srcs\sim_1\new'
@@ -118,9 +119,8 @@ foreach ($tb in $Testbench) {
     if ($Programs.Contains($tb)) {
         $app = $Programs[$tb]
         $log = Join-Path $dir 'build_sw.txt'
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'software\build_sw.ps1') $app *> $log
-        if ($LASTEXITCODE -ne 0) {
-            $status = 'BUILD'; $detail = @{ Text = (Get-Content $log -Raw); Log = $log }
+        if ((Invoke-BuildSw $app $log) -ne 0) {
+            $status = 'BUILD'; $detail = @{ Lines = @(Get-BuildSwErro $log); Log = $log }
         } else {
             Copy-Item (Join-Path $Root "software\build\$app\*.mem") $dir
         }
@@ -147,10 +147,11 @@ foreach ($tb in $Testbench) {
     $color = if ($status -eq 'PASS') { 'Green' } else { 'Red' }
     Write-Host $status -ForegroundColor $color
     if ($detail) {
-        # Mostra as linhas relevantes do erro/falha.
-        $detail.Text -split "`r?`n" |
-            Where-Object { $_ -match 'ERROR|FAIL|ERRO|FALHOU|TIMEOUT' } |
-            Select-Object -First 15 | ForEach-Object { Write-Host "    $_" }
+        # Mostra as linhas relevantes do erro/falha (no BUILD, ja escolhidas pelo Get-BuildSwErro).
+        $lines = if ($detail.Contains('Lines')) { $detail.Lines } else {
+            $detail.Text -split "`r?`n" | Where-Object { $_ -match 'ERROR|FAIL|ERRO|FALHOU|TIMEOUT' }
+        }
+        $lines | Select-Object -First 15 | ForEach-Object { Write-Host "    $_" }
         Write-Host "    log: $($detail.Log)"
     }
     if ($ShowLog -and $r) { $r.Text }
