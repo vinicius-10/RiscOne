@@ -50,10 +50,10 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $Root   = Split-Path -Parent $PSScriptRoot
-$Srcs   = Get-PastaSrcs   # <projeto do Vivado>.srcs (docs/CONTRATO_SCRIPTS.md)
-$Rtl    = Join-Path $Srcs 'sources_1\new'
-$MemDir = Join-Path $Srcs 'sources_1\imports\new'
-$Xdc    = Join-Path $Srcs 'constrs_1\imports\constraints\Nexys-A7-100T-Master.xdc'
+$PastaSrcs = Get-PastaSrcs   # <projeto do Vivado>.srcs (docs/CONTRATO_SCRIPTS.md)
+$Rtl    = Join-Path $PastaSrcs 'sources_1\new'
+$MemDir = Join-Path $PastaSrcs 'sources_1\imports\new'
+$Xdc    = Join-Path $PastaSrcs 'constrs_1\imports\constraints\Nexys-A7-100T-Master.xdc'
 $Base   = Join-Path $Root 'build\synth'
 $Hist   = Join-Path $Base 'historico.csv'
 
