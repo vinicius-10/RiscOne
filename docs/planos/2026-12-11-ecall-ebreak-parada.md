@@ -110,14 +110,19 @@ Nenhum encoding novo nos packages.
   `ECALL`/`EBREAK` num teste descartável no scratchpad, fora do projeto, e checar PC parado,
   `halt_o`, `halt_ebreak_o`, LED e display. Só se o usuário quiser.
 
-Testes para a etapa seguinte (quando liberar os testbenches):
-- `tb_core`: trocar `ecall (NOP)` por um teste de parada no fim do programa: `halt_o = 1`, PC fixo
-  por N ciclos, sem escrita em registrador ou memória, `halt_ebreak_o` certo. Depois, o reset volta
-  ao endereço 0.
-- `tb_control_unit` / `tb_decoder`: `OPCODE_SYSTEM` → `search_pc_write_o = 0`.
-- `tb_netlist_program` ou testbench novo do `top_core`: LED16 e display com o PC.
-- `crt0` `_halt` → `ecall` e a detecção por `halt_o` nos `tb_program`, `tb_autoteste` e
-  `tb_netlist_program`.
+Etapa de testbenches (feita em 2026-12-11, `run_tb.ps1` 12/12 PASS):
+- `tb_core`: a entrada `ecall (NOP)` saiu; o programa termina numa ECALL (`K_HALT`). O laço confere
+  `halt_o = 0` em toda instrução normal; `check_halt` confere por 20 ciclos `halt_o = 1`,
+  `halt_ebreak_o`, `halt_pc_o`, PC fixo e que registradores, RAM e saídas MMIO não mudam. Depois o
+  reset volta o PC a 0 e o programa segue; por fim uma EBREAK gravada no endereço 0 para o core
+  logo após o reset, com `halt_ebreak_o = 1`.
+- `tb_control_unit`: testes 36–38 (ECALL, EBREAK, CSRRW) esperam `pc_write = 0` e o resto no
+  default. `tb_decoder`: teste 21 (ECALL).
+- `crt0`: `_halt` passou de `j _halt` para `ecall`. `tb_program` espera o `halt_o` (falha se a
+  parada for por EBREAK); `tb_netlist_program` liga `led_rgb_1_r/g` e, depois do `0xA5A5` nos LEDs,
+  espera o LED16 verde. `tb_autoteste` não mudou (o `autoteste_perifericos` não retorna).
+- Não coberto por testbench: o conteúdo do display de 7 segmentos com o PC (`display_hex`); conferir
+  na placa.
 
 ## Arquivos
 

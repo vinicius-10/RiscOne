@@ -183,7 +183,7 @@ powershell -ExecutionPolicy Bypass -File .\software\build_sw.ps1 leds -Install  
 powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1 tb_program -App leds   # roda o app no core em simulação
 ```
 
-Flags: `-march=rv32i -mabi=ilp32`, sem biblioteca padrão (multiplicação e divisão vêm da `libgcc`). O `main` retorna em `a0` e o processador fica parado em `_halt`.
+Flags: `-march=rv32i -mabi=ilp32`, sem biblioteca padrão (multiplicação e divisão vêm da `libgcc`). O `main` retorna em `a0` e o `crt0` para o processador em `_halt` com uma `ecall` (LED16 verde e o PC no display).
 
 ## Síntese e placa
 
