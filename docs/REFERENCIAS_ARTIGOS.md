@@ -110,3 +110,86 @@ Decisões que já estão no RTL e que algum artigo da lista confirma ou explica.
 | x0 guardado no array (nunca escrito), sem mux de zero na leitura | `x0_fisico` (−104 LUTs) | LaForest 2014 (#18); Matthews 2022 (#16) | Muxes de leitura em lógica depois da memória entram no caminho e espalham o roteamento; o banco deve ser LUTRAM pura. |
 
 **Pontos de comparação para o texto (monociclos RV32I em FPGA):** La Gala 2024 (#27, 12 MHz, 4671 LUTs, 3964 FFs, Spartan-7), Srivastava 2026 (#28, ~83 MHz estimado, 1681 LUTs, Artix-7), Siaw 2026 (#29, 53 MHz, Cyclone V), Dennis 2017 (#30, 32 MHz, Spartan-3E). Este core: 100 MHz com 1159 LUTs, 172 LUTRAM e 98 FFs (`cmp_funct3_jalr`).
+
+---
+
+## 9. Área e atraso de roteamento (busca de 11/12/2026)
+
+- **Busca:** MCP Exa, 11/12/2026. Foco: o atraso do caminho crítico é principalmente rota, e a área cresceu com a IMEM gravável.
+- **Leitura:** a maioria dos itens foi avaliada só pelo resumo e pelos trechos da busca. Foram abertas as páginas dos #36 e #44 e o começo do texto dos #38 e #40.
+
+### 9.1 De onde partimos
+
+Pior caminho do run `teste_max` (10/12, programa `novoApp_teste`, esforço máximo, WNS −0,278 ns), da família do **próximo PC**: 9,998 ns, dos quais **7,923 ns (79%) são rota**.
+
+A família do **load** está empatada com ela (−0,262 ns; 6,864 de 10,030 ns em rota) e **não passa pela IMEM**: instrução → RF → somador de endereço → RAM de dados → RF. No fluxo de referência (`lit_base`, impl_6) o load é o pior (+0,047 ns) e o próximo PC tem folga (+0,287 ns), então encurtar só o próximo PC não muda o WNS lá.
+
+Trechos da família do próximo PC:
+
+| Trecho (rede) | Fanout | Atraso (ns) |
+| :-- | --: | --: |
+| registrador da instrução → endereço do RF | 6 | 1,461 |
+| saída do RF → LUT do comparador | 14 | 1,416 |
+| LUT → cadeia de carry | 1 | 0,464 |
+| carry → LUT da decisão | 2 | 0,818 |
+| `branch_taken` → mux do próximo PC | 69 | 0,744 |
+| **próximo PC → endereço da IMEM** | 144 | **1,720** |
+| saída da LUTRAM da IMEM → mux de saída | 1 | 1,107 |
+| mux de saída → registrador da instrução | 1 | 0,193 |
+
+Área no mesmo run (`util_hier.rpt`): a `instruction_memory` usa **880 das 1913 LUTs** (704 de LUTRAM + 176 do mux de saída). As 704 são 176 `RAM64M` (1024 × 32 em blocos de 64 × 3), e cada uma ocupa uma SLICEM inteira, de 255 SLICEMs usadas no projeto.
+
+Inferência (não medida): só ~30% dos slices do `xc7a100t` são SLICEM (4750 de 15850), então 176 SLICEMs se espalham por uma área de ~590 slices. É a explicação provável para as redes longas em volta da IMEM com o chip quase vazio (3% das LUTs).
+
+### 9.2 Referências novas
+
+| # | Nome | Link | Ano | Autor(es) | Base de dados | Utilidade (para quê) | Resumo |
+| --: | :-- | :-- | :-: | :-- | :-- | :-- | :-- |
+| 36 | Datapath Delay and Logic Levels (UG949) | [AMD](https://docs.amd.com/r/en-US/ug949-vivado-design-methodology/Datapath-Delay-and-Logic-Levels) | 2026 | AMD | AMD (guia de metodologia) | **Alta.** É o roteiro oficial para o nosso caso: em 7-series, rota acima de 75% pede análise de congestionamento e de espalhamento. | Se o projeto está "espalhado demais" sem congestionamento, as opções são reduzir *control sets*, ajustar o fluxo e fazer floorplanning. Com fanout alto, duplicar o driver por `phys_opt`. |
+| 37 | Considering Floorplanning (UG949) | [AMD](https://docs.amd.com/r/en-US/ug949-vivado-design-methodology/Considering-Floorplanning) | 2026 | AMD | AMD (guia de metodologia) | **Alta.** Regras para o teste de Pblock. | Restringir só a lógica dos piores caminhos, Pblock de até uma região de clock, sem sobreposição e com poucas redes cruzando. Um Pblock ruim espalha a lógica e piora. |
+| 38 | Profiling FPGA Floor-Planning Effects on Timing Closure | [PDF](https://www.nsf-shrec.org/sites/default/files/2024-03/Lamprecht_FPL12.pdf) | 2012 | J. Lamprecht, B. Hutchings | IEEE (FPL) | **Alta.** Dá a folga de área para dimensionar o Pblock e mostra ganho em um soft processor. Virtex-5 e ISE, então os números não se transferem. | Mais de 1 milhão de execuções de place/route. Folga de área abaixo de 20% tende a piorar; acima disso fica igual ou melhor. No MicroBlaze, o timing fechava em 27% das execuções sem restrição e em mais de 80% na maioria das configurações restritas. Evitar atravessar a coluna central de clock. |
+| 39 | The RLOC is dead – long live the RLOC | [ACM](https://dl.acm.org/doi/10.1145/1950413.1950450) | 2011 | Satnam Singh | ACM (FPGA '11) | **Média.** Argumento de que posicionamento relativo manual ainda rende. Texto completo lido (ver 9.4): o experimento é só uma árvore de somadores, no ISE. | Mostra que restrições de layout ainda dão ganho grande em Virtex-6, às vezes equivalente a dois *speed grades*. |
+| 40 | GRVI Phalanx: A Massively Parallel RISC-V FPGA Accelerator | [PDF](https://fpga.org/wp-content/uploads/2016/05/grvi_phalanx_fccm2016.pdf) · [arXiv](https://arxiv.org/abs/1606.01037) | 2016 | Jan Gray | arXiv / fpga.org | **Média.** Exemplo real de RV32I com o datapath mapeado à mão e colocado como macro (RPM). Tem pipeline e usa BRAM. | O datapath (RF, muxes, ALU, mux de resultado) é instanciado em LUT6 e posicionado em colunas de 32 bits. Core de ~320 LUTs a até 375 MHz (Kintex UltraScale). |
+| 41 | Structured Design Implementation: regular datapaths on FPGAs (tese) | [PDF](https://www.esa.informatik.tu-darmstadt.de/assets/publications/materials/1997/1997_koch-diss.pdf) | 1997 | Andreas Koch | TU Braunschweig (tese) | **Baixa/Média.** Base teórica de por que alinhar os bits do datapath encurta a rota. FPGA antiga (XC4000). | Preservar a regularidade *bit-slice* no posicionamento reduz o atraso em até 33%. Circuitos limitados por uma cadeia serial entre bits ganham só poucos por cento. |
+| 42 | Evaluation of Manual Placement Strategies to Ensure Uniformity of the V-FPGA (e versão estendida) | [PDF](https://publikationen.bibliothek.kit.edu/1000136813/149037390) · [Springer](https://link.springer.com/article/10.1007/s11265-022-01786-z) | 2022 | não informado pela busca | KIT / Springer | **Média.** Mostra o método em Vivado 7-series: scripts Tcl com Pblock, `LOC` e `BEL` aplicados depois da síntese. O circuito (FPGA virtual) é bem mais regular que um processador. | Posicionamento manual regular melhora a frequência em até 37% no maior projeto, com até 16% a mais de área. |
+| 43 | 7 Series CLB User Guide: Distributed RAM (UG474) | [AMD](https://docs.amd.com/r/en-US/ug474_7Series_CLB/Distributed-RAM-SLICEM-Only) | 2025 | AMD | AMD (guia do usuário) | **Alta.** Justifica o tamanho da IMEM em slices e o que não dá para trocar. | Em 7-series, nenhuma RAM dupla porta simples guarda mais que 192 bits por SLICEM (`RAM64M`, 64 × 3, ou `RAM32M`, 32 × 6). As de 256 bits por slice (`RAM256X1S`) são de porta única. Profundidade acima de 64 usa os muxes F7/F8. |
+| 44 | Optimizing Regular Fabric Paths (UG949) | [AMD](https://docs.amd.com/r/en-US/ug949-vivado-design-methodology/Optimizing-Regular-Fabric-Paths) | 2026 | AMD | AMD (guia de metodologia) | **Baixa/Média.** Ajustes só de ferramenta. O `ExploreWithRemap` já está no `-MaxEffort`. | Remap para juntar LUTs pequenas em série; transformar `CARRY4` isolado em LUT (`FewerCarryChains`, `CARRY_REMAP`), porque carry é mais difícil de posicionar. |
+| 45 | Incremental Implementation e diretivas (UG904) | [AMD](https://docs.amd.com/r/en-US/ug904-vivado-implementation/Incremental-Directives) | 2026 | AMD | AMD (guia do usuário) | **Média.** Serve para não perder um placement bom entre mudanças pequenas (o ruído de ±0,5 ns). Não aumenta o teto. | Reaproveita placement e rota de um checkpoint de referência (normalmente exige >80% de células iguais). A diretiva `TimingClosure` refaz só os caminhos que falham e é indicada com WNS da referência melhor que −0,25 ns. |
+| 46 | NetCracker: A Peek into the Routing Architecture of Xilinx 7-Series FPGAs | [DOI](https://doi.org/10.1145/3431920.3439285) | 2021 | M. B. Petersen, S. Nikolić, M. Stojilović | ACM (FPGA '21) | **Baixa/Média.** Contexto para o texto sobre por que a rota domina e como se chega aos pinos da LUTRAM. | Engenharia reversa da matriz de conexões da 7-series: fios, comprimentos e entradas auxiliares usadas pela RAM distribuída. |
+| 47 | WireMap: FPGA Technology Mapping for Improved Routability and Enhanced LUT Merging | [DOI](https://doi.org/10.1145/1534916.1534924) | 2009 | S. Jang, B. Chan, K. Chung, A. Mishchenko | ACM TRETS | **Baixa.** Não é algo que se controle no RTL, mas calibra a expectativa: menos conexões rende pouco no caminho crítico. | Mapeamento que reduz o número de conexões: −8,5% de comprimento de fio e −2,3% no caminho crítico, sem mais LUTs. |
+| 48 | Design Space Exploration of Fast RISC-V Processors for Scalable Kilo-Core FPGA Systems | [DOI](https://doi.org/10.1109/fpl68686.2025.00046) · [GitHub](https://github.com/riadhbenabdelhamid/BRISKI) | 2025 | R. Ben Abdelhamid, V. Válek, K. Klein, D. Koch | IEEE (FPL) | **Baixa/Média.** Trata de mapeamento em primitivas e decisões físicas em RISC-V pequeno. É *barrel* com pipeline fundo e BRAM. Texto completo lido (ver 9.4): o que dá para aproveitar é o pré-roteamento das redes críticas. | Cores RV32I de ~650 LUTs levados ao limite de clock da BRAM, com um sistema de 1024 cores. |
+| 49 | Implications of Supporting Compressed Instructions in Area-Optimized Bit-Serial RISC-V Cores | [DOI](https://doi.org/10.1145/3801487.3801810) | 2026 | M. Kissich, D. Traussnig, M. C. Baunach | ACM | **Baixa (para descartar).** Responde "e se comprimir o programa para encolher a IMEM?". | A extensão C reduz a ROM em ~22%, mas aumenta o core em 14,5% a 58%. É um core bit-serial, então o custo relativo aqui seria outro. |
+
+### 9.3 O que testar (nada disto foi medido)
+
+Em ordem de custo. Pelo ruído de placement, vale medir cada um em pelo menos dois fluxos. O Pblock vem antes da IMEM menor porque é o único barato que pode alcançar as duas famílias empatadas.
+
+| Ordem | Teste | O que ataca | Custo | Base |
+| --: | :-- | :-- | :-- | :-- |
+| 1 | **Diagnóstico:** `report_design_analysis` (congestionamento, caixa envolvente do caminho) e ver no Device onde caem a IMEM, o RF e o `search`. | todos | só abrir o checkpoint | #36 |
+| 2 | **Pblock** para o core num retângulo compacto, dentro de uma região de clock, com SLICEMs sobrando (≥ 20% de folga). Só XDC de implementação, sem mudar RTL. | **próximo PC e load**: próximo PC → IMEM (1,72), IMEM → mux (1,11), instrução → RF (1,46, comum aos dois) | baixo | #37, #38, #42 |
+| 3 | **IMEM de 512 palavras:** estimativa de −440 LUTs (88 SLICEMs a menos) e mux de saída 8:1. É a maior redução de área disponível. | diretamente só o próximo PC; o load só ganha se o core inteiro ficar mais compacto | muda o mapa de memória: o `autoteste_perifericos` (914 palavras) não cabe; os outros apps cabem (≤ 389) | #43 |
+| 3b | **Pré-roteamento das redes críticas:** desrotear, rotear primeiro as redes dos piores caminhos (`-auto_delay`) e depois o resto com `-preserve`. Só Tcl. | rota dos dois caminhos | baixo; o artigo usou num projeto congestionado de 1024 cores, então o ganho aqui pode ser nulo | #48 |
+| 4 | **Posicionamento relativo** (RPM ou `LOC`/`BEL` por script) do RF junto do comparador. | próximo PC: RF → comparador (1,42), carry → LUT (0,82) | alto e frágil (nomes mudam a cada síntese); só no RTL final | #39, #40, #41 |
+| 5 | **Implementação incremental** a partir do melhor checkpoint. | estabilidade do WNS | baixo | #45 |
+
+A conclusão "um Pblock renderia pouco" do [TIMING.md](TIMING.md) (04/11) foi tirada com 358 slices, antes da IMEM gravável; com ~520 slices e 255 SLICEMs, vale medir de novo.
+
+**Descartado:** trocar a IMEM para `RAM256X1S` (menos slices por bit) exigiria um endereço só para leitura e escrita, e um `SW` na IMEM disputaria a porta com a busca da próxima instrução, o que não cabe no monociclo (#43).
+
+### 9.4 Artigos lidos por inteiro (11/12/2026)
+
+Seis PDFs em `artigos/pdfs/`, resumidos pelo Gemini em `artigos/resumos/` (mesmo nome, `.md`), com os pontos úteis para o projeto no topo de cada um. Os números do #50 e o script do #48 foram conferidos no PDF.
+
+| # | Arquivo | Vale seguir? | O que fica |
+| --: | :-- | :-- | :-- |
+| 38 | `38_Lamprecht_2012_floorplanning` | **Sim** (teste 2) | Um Pblock só, com pelo menos 20% de folga, sem atravessar a coluna central de clock. Dividir o monociclo em vários Pblocks tende a atrapalhar. |
+| 39 | `39_Singh_2011_RLOC` | Não | Ganho grande (210 → 270 MHz), mas numa árvore de somadores regular, descrita em primitivas, no ISE. |
+| 40 | `40_Gray_2016_GRVI_Phalanx` | Não por enquanto | O artigo não mede o ganho do RPM isolado; o core tem pipeline e BRAM. |
+| 42 | `42_VFPGA_2022_posicionamento_manual` | Em parte (teste 2) | Pblock contíguo, sem atravessar lacunas de I/O e clock. O posicionamento fino por script dá muito trabalho. |
+| 48 | `48_BenAbdelhamid_2025_BRISKI_exploracao` | Só o pré-roteamento (teste 3b) | O resto depende de pipeline e BRAM. ALU em DSP reduziu a frequência. |
+| 50 | `50_Weaver_2002_posicionamento_datapath` | Não (rebaixa o teste 4) | No datapath de processador sem retiming, posicionar à mão deu só 50 → 55 MHz (+10%), em Spartan-II. |
+
+#50: N. Weaver, J. Wawrzynek, *The Effects of Datapath Placement and C-slow Retiming on Three Computational Benchmarks*, FCCM 2002 ([IEEE](https://doi.org/10.1109/fpga.2002.1106694)).
+
+**Pendente (adiado em 11/12/2026):** os testes 2 (Pblock) e 3b (pré-roteamento) não foram rodados. O RTL vai mudar antes, com a análise para implementar interrupção; medir sobre o RTL novo.
