@@ -5,8 +5,10 @@
  * 1. Inicializa a pilha no topo da DMEM.
  * 2. Zera a .bss.
  * 3. Chama main().
- * 4. Guarda o retorno de main em a0 (x10) e para em _halt (laco infinito).
- *    O tb_program detecta _halt (PC parado) e le a0 pela hierarquia.
+ * 4. Guarda o retorno de main em a0 (x10) e para em _halt com uma ECALL:
+ *    o core congela (PC e instrucao presos) ate o reset e sinaliza a parada
+ *    (halt_o; na placa, LED16 verde e o PC no display de 7 segmentos).
+ *    O tb_program detecta a parada pelo halt_o e le a0 pela hierarquia.
  *
  * Limitacao: o reset do core zera so o PC. A .data NAO e recarregada apos
  * um reset na placa (ela so vem do data.mem na carga do FPGA); variaveis
@@ -28,4 +30,4 @@ _start:
 
     .globl _halt
 _halt:
-    j       _halt
+    ecall

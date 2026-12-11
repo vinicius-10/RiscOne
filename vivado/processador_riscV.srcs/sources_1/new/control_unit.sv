@@ -31,7 +31,9 @@
  *
  * Instrucoes implementadas: operacoes registrador-registrador e imediatas,
  * loads (LB, LH, LW, LBU e LHU), stores (SB, SH e SW), branches (BEQ, BNE,
- * BLT, BGE, BLTU e BGEU), LUI, AUIPC, JAL e JALR. Opcodes nao suportados
+ * BLT, BGE, BLTU e BGEU), LUI, AUIPC, JAL e JALR. ECALL e EBREAK (opcode
+ * SYSTEM, decodificado só pelo opcode) param o núcleo: `search_pc_write_o`
+ * vai a 0 e o PC fica preso na instrução até o reset. Opcodes nao suportados
  * recebem os valores default definidos no bloco combinacional.
  *
  * A selecao de `execution_branch_control_o` considera o comportamento da etapa de
@@ -45,7 +47,8 @@
  * @retval execution_branch_enable_o Habilita a avaliacao do desvio na etapa de execucao.
  * @retval execution_control_alu_a_o Seleciona rs1 (0) ou PC (1) na entrada A da ALU.
  * @retval execution_control_alu_b_o Seleciona rs2 (00), imediato (01) ou PC+4 (10).
- * @retval search_pc_write_o Habilita a atualizacao do PC; permanece ativo nesta unidade.
+ * @retval search_pc_write_o Habilita a atualizacao do PC; vai a 0 só no opcode SYSTEM
+ *                           (ECALL/EBREAK), que para o núcleo.
  * @retval data_memory_mem_write_o Habilita a escrita na memoria de dados.
  * @retval data_memory_mem_width_o Largura do acesso a memoria: byte, halfword ou word.
  * @retval data_memory_mem_signed_o Define extensao com sinal ou sem sinal para loads.
@@ -225,6 +228,12 @@ module control_unit
                     execution_branch_enable_o = 1'b1;
                     register_file_written_enable_o = 1'b1;
                 end
+            end
+
+            OPCODE_SYSTEM: begin
+                // ECALL/EBREAK: o PC nao avanca e a mesma instrucao volta ao
+                // registrador a cada ciclo; o nucleo so sai daqui pelo reset.
+                search_pc_write_o = 1'b0;
             end
 
             default: begin

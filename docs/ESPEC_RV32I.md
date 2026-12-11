@@ -8,7 +8,8 @@ Se o RTL mudar, atualize este arquivo junto.
 ## 1. Escopo
 
 - RV32I, 32 bits, endereçamento por byte, little-endian.
-- **37 instruções** implementadas. `ECALL`, `EBREAK` e `FENCE` são NOP (sem CSRs, sem traps).
+- **37 instruções** implementadas. `FENCE` é NOP. `ECALL` e `EBREAK` param o núcleo até o reset
+  (PC congelado, sem CSRs, sem traps nem interrupções; desde 11/12/2026, §7).
   Codificações inválidas de funct3/funct7 também viram NOP (sem escrita, PC avança).
 - 32 registradores de 32 bits; `x0` sempre lê 0 e escritas nele são ignoradas.
 - PC avança +4. Busca de instrução alinhada em palavra. Dados: byte/half/word alinhados
@@ -47,7 +48,8 @@ Se o RTL mudar, atualize este arquivo junto.
 | JALR | `1100111` `OPCODE_JALR` | 000 | — |
 | LUI | `0110111` `OPCODE_LUI` | — | — |
 | AUIPC | `0010111` `OPCODE_AUIPC` | — | — |
-| (NOP) | `0001111` `OPCODE_MISC_MEM`, `1110011` `OPCODE_SYSTEM` | FENCE, ECALL, EBREAK | — |
+| (NOP) | `0001111` `OPCODE_MISC_MEM` | FENCE | — |
+| (parada) | `1110011` `OPCODE_SYSTEM` (só o opcode é decodificado) | ECALL, EBREAK | — |
 
 Semântica: JAL/JALR escrevem `PC+4` em rd; alvo de JAL = `PC + imm`; alvo de JALR =
 `(rs1 + imm) & ~1`; shifts usam `B[4:0]`; LUI `rd = imm` (imm já é `imm20<<12`);
@@ -75,7 +77,7 @@ opcode/funct3/funct7 e gera direto todos os sinais abaixo.
 | `execution_control_alu_b_o` | 2 bits | execution | operando B: 00 = rs2, 01 = imm, 10 = PC+4 |
 | `execution_branch_enable_o` | 1 bit | execution | instrução pode desviar o PC |
 | `execution_branch_control_o` | `branch_op_t` | execution | tipo de desvio (abaixo) |
-| `search_pc_write_o` | 1 bit | search | habilita atualizar PC (hoje sempre 1) |
+| `search_pc_write_o` | 1 bit | search | habilita atualizar PC; 0 só no `OPCODE_SYSTEM` (ECALL/EBREAK param o núcleo) |
 | `data_memory_mem_write_o` | 1 bit | data_memory | escrita na memória (store) |
 | `data_memory_mem_width_o` | `mem_width_t` | data_memory | BYTE `00`, HALF `01`, WORD `10` |
 | `data_memory_mem_signed_o` | `mem_signed_t` | data_memory | UNSIGNED `0`, SIGNED `1` (loads) |
@@ -87,6 +89,10 @@ Não há `mem_read`: a leitura da `data_memory` é sempre combinacional e só é
 
 Padrões (opcode desconhecido / NOP): ALU `OP_ADD`, A = rs1, B = rs2, sem desvio
 (`OP_BCT`, enable 0), PC write 1, sem escrita em memória/registrador, WORD/UNSIGNED, ALU no WB.
+O `OPCODE_SYSTEM` usa esses mesmos padrões, exceto PC write 0: o PC não muda, a IMEM continua
+endereçada pelo mesmo PC e a mesma ECALL/EBREAK volta ao registrador de instrução a cada ciclo,
+então a parada se mantém sem estado novo e só o reset (que tem prioridade no `pc_sel`) sai dela.
+Como só o opcode é decodificado, instruções de CSR (Zicsr), `MRET` e `WFI` também param o núcleo.
 JALR com `funct3 ≠ 000` vira NOP como os demais, mas o `branch_control` fica `OP_BIR` (o
 `control_unit` não olha o `funct3` para ele); sem efeito, porque o enable fica 0. Isso tira o
 `funct3` da decodificação da base do alvo (21/11/2026, `docs/TIMING.md`).
@@ -155,7 +161,9 @@ dedicado da `execution` (§5.2). SLT e SLTU continuam na ALU para SLT, SLTI, SLT
 ## 7. Hierarquia e interfaces dos módulos
 
 ```text
-top_core          pinos da placa -> core; inverte CPU_RESETN (reset ativo alto para o core)
+top_core          pinos da placa -> core; inverte CPU_RESETN (reset ativo alto para o core);
+│                 LED16 e mux do display quando o núcleo para
+├── display_hex   varredura dos 8 displays mostrando o PC da parada em hexa
 └── core          interliga o datapath; params XLEN, INSTR_MEM_DEPTH (1024), DATA_MEM_DEPTH (256),
                   INSTR_MEM_FILE, DATA_MEM_FILE
     ├── search            PC + mux do próximo PC (reset / PC+4 / alvo de desvio)
@@ -174,7 +182,9 @@ Convenção: portas com `_i`/`_o`; saídas de controle levam o prefixo do bloco 
 
 | Módulo | Entradas | Saídas | Comportamento |
 | :-- | :-- | :-- | :-- |
-| `top_core` | `clk`, `CPU_RESETN`, `switch[15:0]`, `BTNC/U/L/R/D`, `JA[10:7]` (linhas) | `led[15:0]`, `c_7_segment[7:0]`, `a_7_segment[7:0]`, `JA[4:1]` (colunas) | `reset = ~CPU_RESETN` → `core.reset_i`; `io_in0 = {16'b0, switch}`, `io_in1 = {27'b0, BTND,BTNR,BTNL,BTNU,BTNC}`, `io_in2 = {28'b0, JA[10:7]}`, `io_in3 = 0`; `led = io_out0[15:0]`, `c_7_segment = io_out1[7:0]` (cátodos), `a_7_segment = io_out1[15:8]` (ânodos), `JA[4:1] = io_out2[3:0]`; `io_out3` sem ligação |
+| `top_core` | `clk`, `CPU_RESETN`, `switch[15:0]`, `BTNC/U/L/R/D`, `JA[10:7]` (linhas) | `led[15:0]`, `c_7_segment[7:0]`, `a_7_segment[7:0]`, `led_rgb_1_r`, `led_rgb_1_g`, `JA[4:1]` (colunas) | `reset = ~CPU_RESETN` → `core.reset_i`; `io_in0 = {16'b0, switch}`, `io_in1 = {27'b0, BTND,BTNR,BTNL,BTNU,BTNC}`, `io_in2 = {28'b0, JA[10:7]}`, `io_in3 = 0`; `led = io_out0[15:0]`, `JA[4:1] = io_out2[3:0]`; `io_out3` sem ligação. Rodando (`halt = 0`): `c_7_segment = io_out1[7:0]` (cátodos), `a_7_segment = io_out1[15:8]` (ânodos), LED16 apagado. Parado (`halt = 1`): display = `display_hex` com `halt_pc`, LED16 verde (`led_rgb_1_g`, ECALL) ou vermelho (`led_rgb_1_r`, EBREAK) |
+| `core` | `clk`, `reset_i`, `io_in0_i` … `io_in3_i` | `io_out0_o` … `io_out3_o`, `halt_o`, `halt_ebreak_o`, `halt_pc_o[31:0]` | `halt_o = ~pc_write_enable` (núcleo parado por ECALL/EBREAK), `halt_ebreak_o = instruction[20]` (0 = ECALL, 1 = EBREAK), `halt_pc_o = pc`; combinacionais a partir dos registradores do `search` |
+| `display_hex` | `clk`, `value_i[31:0]` | `seg_o[7:0]`, `an_o[7:0]` (ativos em nível baixo) | Troca o dígito a cada 1 ms (100 000 ciclos), tela inteira a cada 8 ms; dígito 7 = `value_i[31:28]`; tabela hexa com `b`/`d` minúsculos, DP apagado; saídas registradas |
 | `search` | `clk`, `reset_i`, `pc_write_i`, `pc_branch_i`, `new_pc_i` | `instr_o`, `pc_o`, `pc_next` | `pc_next = PC+4`; próximo PC `pc_sel = reset_i ? 0 : pc_write_i ? (pc_branch_i ? new_pc_i : pc_next) : PC`; na borda, PC = `pc_sel`. `pc_sel` também endereça a `instruction_memory`, e na mesma borda o registrador `instr_o` recebe a palavra lida, então é a instrução do PC atual; nasce com a palavra 0 de `MEM_FILE` |
 | `instruction_memory` | `addr_i` (próximo PC) | `instr_o` | ROM de palavras, leitura combinacional por `addr_i[..:2]`, carregada de `MEM_FILE` |
 | `decoder` | `clk`, `instruction_i`, `written_data_i` | `rs1_o`, `rs2_o`, `imm_o` + todas as saídas do `control_unit` | rd=`[11:7]`, rs1=`[19:15]`, rs2=`[24:20]` |
@@ -212,6 +222,7 @@ Convenção: portas com `_i`/`_o`; saídas de controle levam o prefixo do bloco 
 | `write_back_data` | `write_back.wb_data_o` | `decoder.written_data_i` → `register_file` |
 | `register_write_enable` | `decoder.register_file_written_enable_o` | `register_file.written_enable_i` (interno ao decoder) |
 | `io_in0_i` … `io_in3_i` / `io_out0_o` … `io_out3_o` | portas do `core` (ligadas aos pinos no `top_core`) | `data_memory` (MMIO) |
+| `halt_o` / `halt_ebreak_o` / `halt_pc_o` | `~pc_write_enable` / `instruction[20]` / `pc` | portas do `core` → `top_core` (LED16, `display_hex`) |
 
 Fluxo de um ciclo:
 
@@ -248,7 +259,7 @@ Fluxo de um ciclo:
 | Endereço | Registrador | Acesso | Na Nexys A7 (`top_core`) |
 | :-- | :-- | :-- | :-- |
 | `0x4000_0000` | `io_out0_o[31:0]` | E (lê 0) | LEDs `[15:0]` |
-| `0x4000_0004` | `io_out1_o[31:0]` | E (lê 0) | 7 segmentos: `[7:0]` cátodos, `[15:8]` ânodos |
+| `0x4000_0004` | `io_out1_o[31:0]` | E (lê 0) | 7 segmentos: `[7:0]` cátodos, `[15:8]` ânodos (com o núcleo parado, o display mostra o PC) |
 | `0x4000_0008` | `io_out2_o[31:0]` | E (lê 0) | colunas do PMOD `[3:0]` |
 | `0x4000_000C` | `io_out3_o[31:0]` | E (lê 0) | livre |
 | `0x4000_0010` | `io_in0_i[31:0]` | L | chaves `[15:0]` |
@@ -258,7 +269,8 @@ Fluxo de um ciclo:
 
 ## 10. Fora do escopo (decisão de 31/10/2026, pode ser revista)
 
-- Sem CSRs, interrupções ou traps; `ECALL`/`EBREAK`/`FENCE` e instruções inválidas são NOP.
+- Sem CSRs, interrupções ou traps; `FENCE` e instruções inválidas são NOP; `ECALL`/`EBREAK` param
+  o núcleo até o reset.
 - Só o bit 0 do alvo de JAL/JALR/branch é zerado; alvo desalinhado em palavra não gera trap.
 - Acessos half/word desalinhados não são suportados e não geram trap.
 

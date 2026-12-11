@@ -11,7 +11,8 @@ O alvo é **RV32I puro, monociclo, Harvard, sem CSRs/traps**. Código que seria 
 
 - **Suportado (37):** LUI, AUIPC, JAL, JALR, BEQ/BNE/BLT/BGE/BLTU/BGEU, LB/LH/LW/LBU/LHU, SB/SH/SW, ADDI/SLTI/SLTIU/XORI/ORI/ANDI/SLLI/SRLI/SRAI, ADD/SUB/SLL/SLT/SLTU/XOR/SRL/SRA/OR/AND.
 - **Barrado pelo assembler** com `-march=rv32i` (erro de compilação, bom): `mul/div/rem` (M), `csrr/csrw/rdcycle` (Zicsr), `c.*` (C), `ld/sd`, atômicos (A), ponto flutuante (F/D).
-- **Monta, mas vira NOP no core** (perigo: falha silenciosa): `ecall`, `ebreak`, `fence`, `fence.i`, e qualquer codificação inválida de funct3/funct7. Não use para syscalls/breakpoints/sincronização.
+- **Monta, mas vira NOP no core** (perigo: falha silenciosa): `fence`, `fence.i`, e qualquer codificação inválida de funct3/funct7. Não use para sincronização.
+- **Para o núcleo até o reset:** `ecall` e `ebreak` (e qualquer instrução do opcode SYSTEM, como `csrr*` escrito à mão, `mret`, `wfi`). Na placa, o LED16 acende (verde = ECALL, vermelho = EBREAK) e o display mostra o PC. Não há retorno: use só para encerrar o programa.
 - **Sem trap de desalinhamento:** `lh/lw/sh/sw` em endereço não alinhado dá resultado errado sem aviso; alvo de salto com bit 1 = 1 também. Mantenha dados alinhados ao tamanho (`.balign 4` antes de `.word`, `.balign 2` antes de `.half`).
 - Multiplicação/divisão em C funcionam via libgcc (`__mulsi3`, `__divsi3`...) — são lentas (dezenas a centenas de ciclos). Em assembly, faça shift-and-add (ver `software/apps/asm_exemplo/main.S`).
 
@@ -38,7 +39,7 @@ O alvo é **RV32I puro, monociclo, Harvard, sem CSRs/traps**. Código que seria 
 
 ## 3. Partida, retorno e reset
 
-- `software/common/crt0.S` roda a partir do PC = 0: `sp = 0x400` (`__stack_top`, fim da DMEM), zera `.bss`, chama `main`, deixa o retorno em `a0` e para em `_halt` (`j .` = `0x0000006F`).
+- `software/common/crt0.S` roda a partir do PC = 0: `sp = 0x400` (`__stack_top`, fim da DMEM), zera `.bss`, chama `main`, deixa o retorno em `a0` e para em `_halt` com `ecall` (`0x00000073`): o core congela até o reset (`halt_o`; na placa, LED16 verde e o PC no display).
 - Convenção de teste: `main` retorna **0 = sucesso**, outro valor = número do teste que falhou; por padrão também escrever nos LEDs `0xA5A5` (ok) ou `0xE000 | n` (falha), para ver na placa.
 - Programa para a placa que nunca termina: `main` com laço infinito (ver `software/apps/leds`).
 - **O reset da placa só reinicia o PC** (e a instrução registrada no `search`, que volta à palavra 0); registradores e RAM ficam como estavam. `.data` não é recarregada (só vem do `data.mem` ao programar o FPGA); `.bss` é rezerada pelo crt0. Não dependa do valor inicial de globais após um reset — inicialize no `main` se precisar.

@@ -326,6 +326,24 @@ module tb_control_unit;
         instruction_i = {20'h12345, 5'b00001, OPCODE_AUIPC};
         check_result(35, "Upper Imm: AUIPC", OP_ADD, OP_BCT, 1'b0, 1'b1, 2'b01, 1'b1, 1'b0, MEM_WIDTH_WORD, MEM_UNSIGNED, 1'b1, 1'b0);
 
+        // ---------------------------------------------------------------------
+        // SEÇÃO 7: SISTEMA (ECALL/EBREAK param o núcleo: PC write 0)
+        // ---------------------------------------------------------------------
+        // Só o opcode é decodificado: os demais sinais ficam no default e
+        // qualquer instrução SYSTEM (inclusive CSR, fora do RV32I) para.
+
+        @(negedge clk); // TESTE 36: ECALL
+        instruction_i = 32'h0000_0073;
+        check_result(36, "System: ECALL (para)", OP_ADD, OP_BCT, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, MEM_WIDTH_WORD, MEM_UNSIGNED, 1'b0, 1'b0);
+
+        @(negedge clk); // TESTE 37: EBREAK
+        instruction_i = 32'h0010_0073;
+        check_result(37, "System: EBREAK (para)", OP_ADD, OP_BCT, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, MEM_WIDTH_WORD, MEM_UNSIGNED, 1'b0, 1'b0);
+
+        @(negedge clk); // TESTE 38: CSRRW x1, mstatus, x2 (Zicsr, decodificado só pelo opcode)
+        instruction_i = {12'h300, 5'b00010, 3'b001, 5'b00001, OPCODE_SYSTEM};
+        check_result(38, "System: CSRRW (tambem para, sem escrever rd)", OP_ADD, OP_BCT, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, MEM_WIDTH_WORD, MEM_UNSIGNED, 1'b0, 1'b0);
+
         // =========================================================================
         // 6. RELATÓRIO FINAL
         // =========================================================================

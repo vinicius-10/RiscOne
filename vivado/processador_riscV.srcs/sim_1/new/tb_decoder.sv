@@ -350,6 +350,17 @@ module tb_decoder;
         check_result(20, "Tentativa de escrita em x0 (deve manter 0)",
                      32'h0, 32'h0, 32'd500, OP_ADD, OP_BCT, 1'b0, 1'b0, 2'b01, 1'b1, 1'b0, MEM_WIDTH_WORD, MEM_UNSIGNED, 1'b1, 1'b0);
 
+        // ---------------------------------------------------------------------
+        // SEÇÃO 9: ECALL (para o núcleo: PC write 0, sem escrita)
+        // ---------------------------------------------------------------------
+
+        @(negedge clk); // TESTE 21: ECALL
+        instruction_i  = 32'h0000_0073;
+        written_data_i = 32'hDEAD_BEEF;
+        @(posedge clk);
+        check_result(21, "System: ECALL (PC write 0)",
+                     32'h0, 32'h0, 32'h0, OP_ADD, OP_BCT, 1'b0, 1'b0, 2'b00, 1'b0, 1'b0, MEM_WIDTH_WORD, MEM_UNSIGNED, 1'b0, 1'b0);
+
         // =========================================================================
         // 6. RELATÓRIO FINAL
         // =========================================================================

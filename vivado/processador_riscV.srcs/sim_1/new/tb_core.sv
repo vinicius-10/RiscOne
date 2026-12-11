@@ -13,6 +13,8 @@
 //              cobre as 37 instrucoes RV32I do escopo (R, I, loads, stores,
 //              branches, LUI/AUIPC, JAL/JALR), acessos MMIO e instrucoes
 //              invalidas/nao suportadas, verificando cada instrucao executada.
+//              Termina numa ECALL e confere a parada do nucleo (PC preso,
+//              sem escrita, saidas halt_*), a saida pelo reset e a EBREAK.
 //
 // Dependencies: core e todos os seus submodulos e pacotes
 //
@@ -34,6 +36,11 @@
  * estado do core com a entrada correspondente. Entradas do tipo K_TRAP ficam
  * logo apos desvios tomados e geram falha se forem executadas. Ao final,
  * confere que todas as entradas (exceto traps) foram executadas.
+ *
+ * O programa termina numa ECALL: o nucleo para (PC fixo, sem escrita em
+ * registrador, RAM ou MMIO) com halt_o = 1 e halt_ebreak_o = 0. Depois o
+ * reset volta o PC para 0, e uma EBREAK gravada no endereco 0 para o nucleo
+ * de novo, agora com halt_ebreak_o = 1.
  */
 module tb_core;
 
@@ -52,6 +59,8 @@ module tb_core;
 
     localparam logic [31:0] NOP    = 32'h0000_0013; // addi x0, x0, 0
     localparam logic [31:0] ECALL  = 32'h0000_0073;
+    localparam logic [31:0] EBREAK = 32'h0010_0073;
+    localparam int          HALT_CYCLES = 20;   // ciclos conferidos com o nucleo parado
     localparam logic [31:0] FENCE  = 32'h0000_000F;
     localparam logic [31:0] IO     = 32'h4000_0000;
     localparam logic [31:0] IN0    = 32'h0000_A5F0; // entrada 0 (chaves na placa)
@@ -63,6 +72,8 @@ module tb_core;
     logic        clk = 1'b0;
     logic        reset = 1'b1;
     logic [31:0] io_out0, io_out1, io_out2, io_out3;
+    logic        halt, halt_ebreak;
+    logic [31:0] halt_pc;
 
     // Tamanho das memorias em palavras: iguais a memorias.imem.palavras e
     // memorias.dmem.palavras do processador.json (o run_tb.ps1 e o synth.ps1
@@ -84,7 +95,10 @@ module tb_core;
         .io_out0_o  (io_out0),
         .io_out1_o  (io_out1),
         .io_out2_o  (io_out2),
-        .io_out3_o  (io_out3)
+        .io_out3_o  (io_out3),
+        .halt_o        (halt),
+        .halt_ebreak_o (halt_ebreak),
+        .halt_pc_o     (halt_pc)
     );
 
     always #5 clk = ~clk;
@@ -204,6 +218,45 @@ module tb_core;
     task automatic fail(string msg);
         error_count++;
         $display("[FAIL] %s", msg);
+    endtask
+
+    // Com o nucleo parado, confere por HALT_CYCLES ciclos que o PC fica em
+    // pc_exp, que as saidas halt_* indicam a parada e que nenhum registrador,
+    // palavra da RAM ou saida MMIO muda.
+    task automatic check_halt(string name, logic [31:0] pc_exp, logic ebreak_exp);
+        logic [31:0] regs [32];
+        logic [31:0] ram  [DATA_MEM_DEPTH];
+        logic [31:0] outs [4];
+        int          errors_before;
+
+        errors_before = error_count;
+        for (int r = 0; r < 32; r++) regs[r] = reg_val(r);
+        for (int w = 0; w < DATA_MEM_DEPTH; w++) ram[w] = dut.data_memory_inst.mem[w];
+        outs = '{io_out0, io_out1, io_out2, io_out3};
+
+        for (int c = 0; c < HALT_CYCLES; c++) begin
+            if (halt !== 1'b1 || halt_ebreak !== ebreak_exp || halt_pc !== pc_exp)
+                fail($sformatf("%s ciclo %0d: halt=%b halt_ebreak=%b halt_pc=%h, esperado 1/%b/%h",
+                               name, c, halt, halt_ebreak, halt_pc, ebreak_exp, pc_exp));
+            @(posedge clk);
+            #1;
+            if (dut.pc !== pc_exp)
+                fail($sformatf("%s ciclo %0d: PC %h, esperado %h (parado)", name, c, dut.pc, pc_exp));
+            @(negedge clk);
+        end
+
+        for (int r = 0; r < 32; r++)
+            if (reg_val(r) !== regs[r])
+                fail($sformatf("%s: x%0d mudou com o nucleo parado (%h -> %h)", name, r, regs[r], reg_val(r)));
+        for (int w = 0; w < DATA_MEM_DEPTH; w++)
+            if (dut.data_memory_inst.mem[w] !== ram[w])
+                fail($sformatf("%s: RAM %h mudou com o nucleo parado", name, w * 4));
+        if ('{io_out0, io_out1, io_out2, io_out3} != outs)
+            fail($sformatf("%s: saida MMIO mudou com o nucleo parado", name));
+
+        if (error_count == errors_before)
+            $display("[PASS] %s: parado em PC %h por %0d ciclos (halt_ebreak = %b, sem escrita)",
+                     name, pc_exp, HALT_CYCLES, ebreak_exp);
     endtask
 
     // ------------------------------------------------------------------
@@ -375,7 +428,6 @@ module tb_core;
                enc_i(LD, -2032, 12, 3'b010, 27), 27, 32'h0);
 
         // ---------------- Instrucoes nao suportadas / invalidas ----------------
-        add("ecall (NOP)", ECALL, K_NONE);
         add("fence (NOP)", FENCE, K_NONE);
         reg_op("mul x21, x1, x1 (funct7=0000001, nao escreve)",
                enc_r(7'h01, 1, 1, 3'b000, 21), 21, 32'h0000_0056);
@@ -405,7 +457,8 @@ module tb_core;
         reg_op("addi x9, x9, 1 (intacta apos SB)", enc_i(OPI, 1, 9, 3'b000, 9), 9, 32'd78);
 
         // ---------------- Fim ----------------
-        add("halt: jal x0, 0", enc_j(0, 0), K_HALT, 0, 0, 0, 1, 0);
+        // ECALL para o nucleo: o PC nao avanca (conferido depois em check_halt).
+        add("ecall (para o nucleo)", ECALL, K_HALT, 0, 0, 0, 1, 0);
     endtask
 
     // Confere os codificadores contra palavras geradas por um montador GNU.
@@ -462,6 +515,8 @@ module tb_core;
             end
             s = prog[idx];
             hits[idx]++;
+            if (halt !== (s.kind == K_HALT))
+                fail($sformatf("PC %h %-40s: halt_o = %b", pc, s.name, halt));
             if (s.kind == K_TRAP) begin
                 fail($sformatf("PC %h: executou instrucao que deveria ter sido saltada (%s)", pc, s.name));
                 break;
@@ -493,6 +548,31 @@ module tb_core;
         end
 
         if (!halted) fail("programa nao chegou ao halt");
+
+        // ---------------- Parada por ECALL/EBREAK ----------------
+        if (halted) begin
+            check_halt("ecall", (prog.size() - 1) * 4, 1'b0);
+
+            // O reset sai da parada e volta ao endereco 0 (primeira instrucao).
+            @(negedge clk) reset = 1'b1;
+            @(posedge clk);
+            @(negedge clk) reset = 1'b0;
+            if (dut.pc !== 32'h0 || halt !== 1'b0)
+                fail($sformatf("reset apos ecall: PC %h halt %b, esperado 0/0", dut.pc, halt));
+            @(posedge clk);
+            #1;
+            if (dut.pc !== prog[0].npc)
+                fail($sformatf("reset apos ecall: proximo PC %h, esperado %h", dut.pc, prog[0].npc));
+            else
+                $display("[PASS] reset apos ecall: PC voltou a 0 e o programa segue");
+
+            // EBREAK no endereco 0: para logo depois do reset.
+            dut.search_inst.instr_mem.mem[0] = EBREAK;
+            @(negedge clk) reset = 1'b1;
+            @(posedge clk);
+            @(negedge clk) reset = 1'b0;
+            check_halt("ebreak", 32'h0, 1'b1);
+        end
 
         // Toda instrucao (exceto traps) precisa ter sido executada.
         foreach (prog[i])

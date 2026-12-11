@@ -25,9 +25,11 @@
  * @file tb_program.sv
  * @brief Roda um programa C ate ele parar em `_halt` e verifica a0 == 0.
  *
- * Convencao do sw/common/crt0.S: main() retorna 0 em caso de sucesso; o crt0
- * deixa o retorno em a0 (x10) e entra num laco `j _halt` (0x0000006F). O
- * testbench detecta esse laco, le a0 pela hierarquia e reporta PASS/FAIL.
+ * Convencao do software/common/crt0.S: main() retorna 0 em caso de sucesso; o
+ * crt0 deixa o retorno em a0 (x10) e para em `_halt` com uma ECALL, que congela
+ * o core (halt_o = 1). O testbench espera o halt_o, le a0 pela hierarquia e
+ * reporta PASS/FAIL. Uma parada por EBREAK (halt_ebreak_o = 1, ex.:
+ * __builtin_trap) tambem e falha.
  * Falha tambem se o PC buscar uma instrucao indefinida (X), o que indica salto
  * para fora do programa, ou se o limite de ciclos estourar.
  *
@@ -38,12 +40,13 @@ module tb_program;
 
     localparam int          MAX_CYCLES = 200_000;
     localparam logic [15:0] SWITCH_VAL = 16'hA5F0;
-    localparam logic [31:0] HALT_INSTR = 32'h0000_006F; // jal x0, 0  (j .)
 
     logic        clk;
     logic        reset;
     logic [31:0] io_in0_i, io_in1_i, io_in2_i, io_in3_i;
     logic [31:0] io_out0_o, io_out1_o, io_out2_o, io_out3_o;
+    logic        halt, halt_ebreak;
+    logic [31:0] halt_pc;
 
     core dut (
         .clk        (clk),
@@ -55,7 +58,10 @@ module tb_program;
         .io_out0_o  (io_out0_o),
         .io_out1_o  (io_out1_o),
         .io_out2_o  (io_out2_o),
-        .io_out3_o  (io_out3_o)
+        .io_out3_o  (io_out3_o),
+        .halt_o        (halt),
+        .halt_ebreak_o (halt_ebreak),
+        .halt_pc_o     (halt_pc)
     );
 
     initial clk = 1'b0;
@@ -89,9 +95,9 @@ module tb_program;
                 $display("STATUS: FAILED");
                 $finish;
             end
-            if (dut.instruction == HALT_INSTR) break;
+            if (halt) break;
             if (cycles >= MAX_CYCLES) begin
-                $display("[FAIL] timeout: %0d ciclos sem chegar em _halt (PC = 0x%08h)", cycles, dut.pc);
+                $display("[FAIL] timeout: %0d ciclos sem parar em _halt (PC = 0x%08h)", cycles, dut.pc);
                 $display("STATUS: FAILED");
                 $finish;
             end
@@ -99,10 +105,14 @@ module tb_program;
         end
 
         a0 = dut.decoder_inst.register_file_inst.register_file[10];
-        $display(" _halt em PC = 0x%08h apos %0d ciclos", dut.pc, cycles);
+        if (halt_ebreak) $display(" parada (EBREAK) em PC = 0x%08h apos %0d ciclos", halt_pc, cycles);
+        else             $display(" parada (ECALL) em PC = 0x%08h apos %0d ciclos", halt_pc, cycles);
         $display(" a0 (retorno de main) = %0d | LEDs = 0x%04h", $signed(a0), io_out0_o[15:0]);
 
-        if (a0 == 32'd0) begin
+        if (halt_ebreak) begin
+            $display("[FAIL] parada por EBREAK em PC = 0x%08h (esperado ECALL do _halt)", halt_pc);
+            $display("STATUS: FAILED");
+        end else if (a0 == 32'd0) begin
             $display("[PASS] main() retornou 0");
             $display("STATUS: SUCCESS");
         end else begin
