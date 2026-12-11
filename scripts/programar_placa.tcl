@@ -8,7 +8,8 @@
 # program: alem disso, grava o .bit no FPGA (configuracao volatil, perde ao desligar a placa).
 #
 # Mensagens com o prefixo "PLACA:" sao repassadas pelo .ps1.
-# "PLACA: OK" = sucesso; "PLACA: SEM_PLACA" = nenhum alvo JTAG ou FPGA xc7a100t encontrado.
+# "PLACA: OK" = sucesso; "PLACA: SEM_PLACA" = nenhum alvo JTAG, cadeia JTAG vazia (placa desligada) ou
+# FPGA xc7a100t nao encontrado.
 
 lassign $argv modo bit
 
@@ -22,7 +23,13 @@ if {![llength $alvos]} {
     exit 0
 }
 foreach t $alvos { puts "PLACA: alvo $t" }
-open_hw_target [lindex $alvos 0]
+# Com o cabo ligado e a placa desligada o adaptador USB-JTAG continua presente (e alimentado pelo USB),
+# mas a cadeia JTAG esta vazia e o open_hw_target falha ("No devices detected on target").
+if {[catch {open_hw_target [lindex $alvos 0]}]} {
+    puts "PLACA: SEM_PLACA nenhum dispositivo na cadeia JTAG de [lindex $alvos 0] (placa desligada? confira a chave POWER)"
+    disconnect_hw_server
+    exit 0
+}
 
 set devs [get_hw_devices -quiet xc7a100t*]
 if {![llength $devs]} {

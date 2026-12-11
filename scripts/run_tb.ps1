@@ -11,6 +11,8 @@
 
 .NOTES
     Saida de cada testbench em build/sim/<tb>/ (ignorado pelo git).
+    Antes, confere o core.sv e o tb_core.sv com o tamanho das memorias do processador.json
+    (memorias.*.palavras); se nao bater ou faltar, para com erro sem simular.
     Codigo de saida: 0 se todos passaram, 1 caso contrario.
 #>
 param(
@@ -24,12 +26,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'comum.ps1')
 $Root  = Split-Path -Parent $PSScriptRoot
-$Rtl   = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\new'
-$Sim   = Join-Path $Root 'vivado\processador_riscV.srcs\sim_1\new'
+$Srcs  = Get-PastaSrcs   # <projeto do Vivado>.srcs (docs/CONTRATO_SCRIPTS.md)
+$Rtl   = Join-Path $Srcs 'sources_1\new'
+$Sim   = Join-Path $Srcs 'sim_1\new'
 $Build = Join-Path $Root 'build\sim'
 # Imagens de memoria referenciadas pelo .xpr (sintese e simulacao).
-$MemDir = Join-Path $Root 'vivado\processador_riscV.srcs\sources_1\imports\new'
+$MemDir = Join-Path $Srcs 'sources_1\imports\new'
 
 $Pkgs = @('opcode_pkg', 'func3_pkg', 'func7_pkg', 'alu_pkg', 'branch_pkg', 'mem_pkg') |
     ForEach-Object { Join-Path $Rtl "$_.sv" }
@@ -79,6 +83,10 @@ $Programs = @{
 if ($List) { $Tests.Keys; exit 0 }
 if (-not $Testbench -or $Testbench -contains 'all') { $Testbench = @($Tests.Keys) }
 
+Start-Registro 'run_tb' $PSBoundParameters $null
+try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
+
+Assert-MemoriasRtl (Get-Memorias)   # core.sv e tb_core.sv com o tamanho das memorias do processador.json
 foreach ($tb in $Testbench) {
     if (-not $Tests.Contains($tb)) { Write-Error "Testbench desconhecido: $tb (use -List)" }
 }
@@ -118,9 +126,8 @@ foreach ($tb in $Testbench) {
     if ($Programs.Contains($tb)) {
         $app = $Programs[$tb]
         $log = Join-Path $dir 'build_sw.txt'
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'software\build_sw.ps1') $app *> $log
-        if ($LASTEXITCODE -ne 0) {
-            $status = 'BUILD'; $detail = @{ Text = (Get-Content $log -Raw); Log = $log }
+        if ((Invoke-BuildSw $app $log) -ne 0) {
+            $status = 'BUILD'; $detail = @{ Lines = @(Get-BuildSwErro $log); Log = $log }
         } else {
             Copy-Item (Join-Path $Root "software\build\$app\*.mem") $dir
         }
@@ -147,10 +154,11 @@ foreach ($tb in $Testbench) {
     $color = if ($status -eq 'PASS') { 'Green' } else { 'Red' }
     Write-Host $status -ForegroundColor $color
     if ($detail) {
-        # Mostra as linhas relevantes do erro/falha.
-        $detail.Text -split "`r?`n" |
-            Where-Object { $_ -match 'ERROR|FAIL|ERRO|FALHOU|TIMEOUT' } |
-            Select-Object -First 15 | ForEach-Object { Write-Host "    $_" }
+        # Mostra as linhas relevantes do erro/falha (no BUILD, ja escolhidas pelo Get-BuildSwErro).
+        $lines = if ($detail.Contains('Lines')) { $detail.Lines } else {
+            $detail.Text -split "`r?`n" | Where-Object { $_ -match 'ERROR|FAIL|ERRO|FALHOU|TIMEOUT' }
+        }
+        $lines | Select-Object -First 15 | ForEach-Object { Write-Host "    $_" }
         Write-Host "    log: $($detail.Log)"
     }
     if ($ShowLog -and $r) { $r.Text }
@@ -161,4 +169,5 @@ $failedCount = @($results | Where-Object Status -ne 'PASS').Count
 Write-Host ''
 Write-Host ("{0}/{1} testbenches passaram" -f ($results.Count - $failedCount), $results.Count) `
     -ForegroundColor $(if ($failedCount) { 'Red' } else { 'Green' })
-exit [int]($failedCount -gt 0)
+Exit-Script ([int]($failedCount -gt 0))
+} finally { Stop-Registro }
