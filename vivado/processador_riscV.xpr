@@ -4,7 +4,7 @@
 <!-- Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.                   -->
 <!-- Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.   -->
 
-<Project Product="Vivado" Version="7" Minor="71" Path="D:/valuc/tcc/processador_riscV/vivado/processador_riscV.xpr">
+<Project Product="Vivado" Version="7" Minor="71" Path="D:/valuc/tcc/processador_riscV/.claude/worktrees/literatura-optimization-bcbb73/vivado/processador_riscV.xpr">
   <DefaultLaunch Dir="$PRUNDIR"/>
   <Configuration>
     <Option Name="Id" Val="20464292a6104803982f0d5212c5ab16"/>
@@ -243,7 +243,7 @@
       <Filter Type="Constrs"/>
       <File Path="$PSRCDIR/constrs_1/imports/constraints/Nexys-A7-100T-Master.xdc">
         <FileInfo>
-          <Attr Name="ImportPath" Val="$PPRDIR/../../../vivado/archives/constraints/Nexys-A7-100T-Master.xdc"/>
+          <Attr Name="ImportPath" Val="$PPRDIR/../../../../../../vivado/archives/constraints/Nexys-A7-100T-Master.xdc"/>
           <Attr Name="ImportTime" Val="1770125436"/>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="implementation"/>
@@ -378,7 +378,7 @@
     </FileSet>
     <FileSet Name="utils_1" Type="Utils" RelSrcDir="$PSRCDIR/utils_1" RelGenDir="$PGENDIR/utils_1">
       <Filter Type="Utils"/>
-      <File Path="$PSRCDIR/utils_1/imports/synth_1/decoder.dcp">
+      <File Path="$PPRDIR/../../../../vivado/processador_riscV.srcs/utils_1/imports/synth_1/decoder.dcp">
         <FileInfo>
           <Attr Name="UsedIn" Val="synthesis"/>
           <Attr Name="UsedIn" Val="implementation"/>
@@ -410,7 +410,7 @@
     </Simulator>
   </Simulators>
   <Runs Version="1" Minor="22">
-    <Run Id="synth_1" Type="Ft3:Synth" SrcSet="sources_1" Part="xc7a100tcsg324-1" ConstrsSet="constrs_1" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="true" IncrementalCheckpoint="$PSRCDIR/utils_1/imports/synth_1/decoder.dcp" WriteIncrSynthDcp="false" State="current" Dir="$PRUNDIR/synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/synth_1" ParallelReportGen="true">
+    <Run Id="synth_1" Type="Ft3:Synth" SrcSet="sources_1" Part="xc7a100tcsg324-1" ConstrsSet="constrs_1" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="true" IncrementalCheckpoint="$PPRDIR/../../../../vivado/processador_riscV.srcs/utils_1/imports/synth_1/decoder.dcp" WriteIncrSynthDcp="false" State="current" Dir="$PRUNDIR/synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/synth_1" ParallelReportGen="true">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Synthesis Defaults" Flow="Vivado Synthesis 2025"/>
         <Step Id="synth_design"/>
@@ -576,7 +576,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value="top_core_timing_summary_routed.pb"/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value="top_core_timing_summary_routed.rpx"/>
         </ReportConfig>
-        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_3_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed.rpt" Version="1" Minor="0">
+        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_3_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed_1.rpt" Version="1" Minor="0">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
         <ReportConfig DisplayName="Clock Utilization - Route Design" Name="impl_3_route_report_clock_utilization_0" Spec="report_clock_utilization" RunStep="route_design" ReportFile="top_core_clock_utilization_routed.rpt" Version="1" Minor="0">
@@ -606,7 +606,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value=""/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value=""/>
         </ReportConfig>
-        <ReportConfig DisplayName="implementation_log" Name="impl_3_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream">
+        <ReportConfig DisplayName="implementation_log" Name="impl_3_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream" ReportFile="top_core.vdi">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
       </ReportStrategy>
@@ -727,7 +727,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value="top_core_timing_summary_routed.pb"/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value="top_core_timing_summary_routed.rpx"/>
         </ReportConfig>
-        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_4_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed.rpt" Version="1" Minor="0">
+        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_4_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed_1.rpt" Version="1" Minor="0">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
         <ReportConfig DisplayName="Clock Utilization - Route Design" Name="impl_4_route_report_clock_utilization_0" Spec="report_clock_utilization" RunStep="route_design" ReportFile="top_core_clock_utilization_routed.rpt" Version="1" Minor="0">
@@ -757,7 +757,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value=""/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value=""/>
         </ReportConfig>
-        <ReportConfig DisplayName="implementation_log" Name="impl_4_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream">
+        <ReportConfig DisplayName="implementation_log" Name="impl_4_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream" ReportFile="top_core.vdi">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
       </ReportStrategy>
@@ -878,7 +878,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value="top_core_timing_summary_routed.pb"/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value="top_core_timing_summary_routed.rpx"/>
         </ReportConfig>
-        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_5_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed.rpt" Version="1" Minor="0">
+        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_5_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed_1.rpt" Version="1" Minor="0">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
         <ReportConfig DisplayName="Clock Utilization - Route Design" Name="impl_5_route_report_clock_utilization_0" Spec="report_clock_utilization" RunStep="route_design" ReportFile="top_core_clock_utilization_routed.rpt" Version="1" Minor="0">
@@ -908,7 +908,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value=""/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value=""/>
         </ReportConfig>
-        <ReportConfig DisplayName="implementation_log" Name="impl_5_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream">
+        <ReportConfig DisplayName="implementation_log" Name="impl_5_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream" ReportFile="top_core.vdi">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
       </ReportStrategy>
@@ -1121,7 +1121,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value="top_core_timing_summary_routed.pb"/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value="top_core_timing_summary_routed.rpx"/>
         </ReportConfig>
-        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_10_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed.rpt" Version="1" Minor="0">
+        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_10_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed_1.rpt" Version="1" Minor="0">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
         <ReportConfig DisplayName="Clock Utilization - Route Design" Name="impl_10_route_report_clock_utilization_0" Spec="report_clock_utilization" RunStep="route_design" ReportFile="top_core_clock_utilization_routed.rpt" Version="1" Minor="0">
@@ -1151,7 +1151,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value=""/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value=""/>
         </ReportConfig>
-        <ReportConfig DisplayName="implementation_log" Name="impl_10_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream">
+        <ReportConfig DisplayName="implementation_log" Name="impl_10_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream" ReportFile="top_core.vdi">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
       </ReportStrategy>
@@ -1272,7 +1272,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value="top_core_timing_summary_routed.pb"/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value="top_core_timing_summary_routed.rpx"/>
         </ReportConfig>
-        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_11_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed.rpt" Version="1" Minor="0">
+        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_11_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed_1.rpt" Version="1" Minor="0">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
         <ReportConfig DisplayName="Clock Utilization - Route Design" Name="impl_11_route_report_clock_utilization_0" Spec="report_clock_utilization" RunStep="route_design" ReportFile="top_core_clock_utilization_routed.rpt" Version="1" Minor="0">
@@ -1302,7 +1302,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value=""/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value=""/>
         </ReportConfig>
-        <ReportConfig DisplayName="implementation_log" Name="impl_11_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream">
+        <ReportConfig DisplayName="implementation_log" Name="impl_11_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream" ReportFile="top_core.vdi">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
       </ReportStrategy>
@@ -1423,7 +1423,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value="top_core_timing_summary_routed.pb"/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value="top_core_timing_summary_routed.rpx"/>
         </ReportConfig>
-        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_12_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed.rpt" Version="1" Minor="0">
+        <ReportConfig DisplayName="Incremental Reuse - Route Design" Name="impl_12_route_report_incremental_reuse_0" Spec="report_incremental_reuse" RunStep="route_design" ReportFile="top_core_incremental_reuse_routed_1.rpt" Version="1" Minor="0">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
         <ReportConfig DisplayName="Clock Utilization - Route Design" Name="impl_12_route_report_clock_utilization_0" Spec="report_clock_utilization" RunStep="route_design" ReportFile="top_core_clock_utilization_routed.rpt" Version="1" Minor="0">
@@ -1453,7 +1453,7 @@
           <ReportConfigOutputOption Name="pb" Type="string" Value=""/>
           <ReportConfigOutputOption Name="rpx" Type="string" Value=""/>
         </ReportConfig>
-        <ReportConfig DisplayName="implementation_log" Name="impl_12_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream">
+        <ReportConfig DisplayName="implementation_log" Name="impl_12_bitstream_implementation_log_0" Spec="" RunStep="write_bitstream" ReportFile="top_core.vdi">
           <ReportConfigOption Name="dummy_option" Type="string"/>
         </ReportConfig>
       </ReportStrategy>
