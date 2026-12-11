@@ -38,6 +38,7 @@ O RTL é a fonte da verdade; a ESPEC é atualizada junto com ele e é o melhor p
 - [TIMING.md](docs/TIMING.md): histórico de timing e área, caminhos críticos e experimentos de otimização.
 - [COMPARACAO_NUCLEOS.md](docs/COMPARACAO_NUCLEOS.md): comparação com núcleos RISC-V monociclo de terceiros.
 - [REFERENCIAS_ARTIGOS.md](docs/REFERENCIAS_ARTIGOS.md): artigos sobre otimização de circuitos e processadores RISC-V em FPGA.
+- [CONTRATO_SCRIPTS.md](docs/CONTRATO_SCRIPTS.md): descritor `processador.json` e histórico do contrato entre os scripts e a extensão do VS Code.
 - [planos/](docs/planos/): planos das mudanças maiores no RTL.
 
 ## Organização do repositório
@@ -60,6 +61,7 @@ RiscOne
 │   │                         linker script, endereços do MMIO e funções básicas de memória
 │   └── apps/                 os programas (um por pasta)
 ├── tcc/                      texto da monografia em LaTeX
+├── processador.json          descritor do processador para os scripts e a extensão do VS Code (docs/CONTRATO_SCRIPTS.md)
 └── vivado/                   projeto Vivado (processador_riscV.xpr)
     └── processador_riscV.srcs/
         ├── sources_1/new/          RTL e packages

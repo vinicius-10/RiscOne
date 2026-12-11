@@ -2,7 +2,8 @@
 # @brief Troca o programa de um checkpoint roteado sem sintese nem implementacao (prototipo A).
 #
 # Chamado pelo scripts/trocar_programa.ps1, no diretorio de saida:
-#   vivado -mode batch -source trocar_programa.tcl -tclargs <dcp> <program_bytes.mem> <data.mem> <check|bit> <sim|nosim> <dir_base>
+#   vivado -mode batch -source trocar_programa.tcl -tclargs <dcp> <program_bytes.mem> <data.mem> <check|bit> <sim|nosim> <dir_base> <palavras_imem> <palavras_dmem>
+# (palavras_imem/palavras_dmem = memorias.imem.palavras e memorias.dmem.palavras do processador.json)
 #
 # 1. Abre o checkpoint roteado (synth.ps1 -SaveDcp ou implementacao do projeto).
 # 2. Confere que o checkpoint base tem o programa dos .mem que foram para a sintese (os do
@@ -22,10 +23,10 @@
 #
 # Mensagens com o prefixo "TROCA:" sao repassadas pelo .ps1. "TROCA: OK" = sucesso.
 
-lassign $argv dcp prog_mem data_mem modo sim dir_base
-
-set IMEM_WORDS 1024
-set DMEM_WORDS 256
+lassign $argv dcp prog_mem data_mem modo sim dir_base IMEM_WORDS DMEM_WORDS
+foreach n [list $IMEM_WORDS $DMEM_WORDS] {
+    if {![string is integer -strict $n] || $n <= 0} { error "tamanho de memoria invalido nos argumentos: '$n' (palavras)" }
+}
 
 # Le um .mem do $readmemh: tokens hexadecimais, comentarios //. Sem suporte a @endereco.
 proc ler_mem {arq} {

@@ -64,10 +64,16 @@ module tb_core;
     logic        reset = 1'b1;
     logic [31:0] io_out0, io_out1, io_out2, io_out3;
 
+    // Tamanho das memorias em palavras: iguais a memorias.imem.palavras e
+    // memorias.dmem.palavras do processador.json (o run_tb.ps1 e o synth.ps1
+    // conferem).
+    localparam int INSTR_MEM_DEPTH = 1024;
+    localparam int DATA_MEM_DEPTH  = 256;   // RAM de 1 KiB: as fronteiras abaixo dependem disso
+
     core #(
         .XLEN(32),
-        .INSTR_MEM_DEPTH(1024),
-        .DATA_MEM_DEPTH(256)        // RAM de 1 KiB: as fronteiras abaixo dependem disso
+        .INSTR_MEM_DEPTH(INSTR_MEM_DEPTH),
+        .DATA_MEM_DEPTH(DATA_MEM_DEPTH)
     ) dut (
         .clk        (clk),
         .reset_i    (reset),
@@ -438,7 +444,7 @@ module tb_core;
 
         // Espera o $readmemh inicial e sobrescreve as memorias.
         #1;
-        for (int i = 0; i < 1024; i++) dut.search_inst.instr_mem.mem[i] = NOP;
+        for (int i = 0; i < INSTR_MEM_DEPTH; i++) dut.search_inst.instr_mem.mem[i] = NOP;
         foreach (prog[i]) dut.search_inst.instr_mem.mem[i] = prog[i].instr;
         for (int w = 0; w < $size(dut.data_memory_inst.mem); w++)
             dut.data_memory_inst.mem[w] = 32'h0;
