@@ -108,7 +108,7 @@ top_core (pinos da Nexys A7)
 
 ## ISA suportada
 
-O processador executa **37 das 40 instruções** do conjunto base RV32I. As 3 restantes (FENCE, ECALL, EBREAK) são aceitas, mas não fazem nada (NOP).
+O processador executa **37 das 40 instruções** do conjunto base RV32I. Das 3 restantes, FENCE não faz nada (NOP), e ECALL e EBREAK param o núcleo até o reset: o LED16 acende (verde = ECALL, vermelho = EBREAK) e o display de 7 segmentos mostra o PC da instrução.
 
 - **Inteiro registrador-registrador:** ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND.
 - **Inteiro imediato:** ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI.
@@ -116,7 +116,8 @@ O processador executa **37 das 40 instruções** do conjunto base RV32I. As 3 re
 - **Stores:** SB, SH, SW.
 - **Desvios:** BEQ, BNE, BLT, BGE, BLTU, BGEU.
 - **Outras:** LUI, AUIPC, JAL, JALR.
-- **NOP (No Operation):** FENCE, ECALL, EBREAK (não há CSRs, traps nem ordenação de memória).
+- **NOP (No Operation):** FENCE (não há ordenação de memória).
+- **Parada:** ECALL, EBREAK congelam o PC até o reset (sem CSRs, traps nem retorno).
 - Opcodes desconhecidos e codificações inválidas (ex.: `funct7` da extensão M, `JALR` com `funct3 ≠ 000`) também viram NOP, sem trap.
 
 Codificações, formatos de imediato e sinais de controle de cada instrução: [ESPEC_RV32I.md](docs/ESPEC_RV32I.md).
@@ -182,7 +183,7 @@ powershell -ExecutionPolicy Bypass -File .\software\build_sw.ps1 leds -Install  
 powershell -ExecutionPolicy Bypass -File .\scripts\run_tb.ps1 tb_program -App leds   # roda o app no core em simulação
 ```
 
-Flags: `-march=rv32i -mabi=ilp32`, sem biblioteca padrão (multiplicação e divisão vêm da `libgcc`). O `main` retorna em `a0` e o processador fica parado em `_halt`.
+Flags: `-march=rv32i -mabi=ilp32`, sem biblioteca padrão (multiplicação e divisão vêm da `libgcc`). O `main` retorna em `a0` e o `crt0` para o processador em `_halt` com uma `ecall` (LED16 verde e o PC no display).
 
 ## Síntese e placa
 
@@ -194,7 +195,7 @@ Flags: `-march=rv32i -mabi=ilp32`, sem biblioteca padrão (multiplicação e div
 
 Decisões de escopo, não defeitos (detalhes em [DOCUMENTACAO_PROJETO.md §8](docs/DOCUMENTACAO_PROJETO.md#8-decisões-de-escopo-e-questões-resolvidas)):
 
-- Sem traps, CSRs nem exceções: FENCE, ECALL, EBREAK e instruções inválidas viram NOP.
+- Sem traps, CSRs nem exceções: FENCE e instruções inválidas viram NOP; ECALL e EBREAK só param o núcleo (sem retorno).
 - Acessos desalinhados (halfword/word) não são suportados e não geram trap; destinos de desvio só têm o bit 0 zerado.
 - Loads não leem a memória de instruções (Harvard).
 - `.data` é carregado só com o bitstream: o reset da CPU não o restaura.

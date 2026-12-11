@@ -11,12 +11,14 @@
 // Tool Versions: 
 // Description: 
 // 
-// Dependencies: 
+// Dependencies: core, display_hex
 // 
 // Revision:
 // Revision 0.01 - File Created
 // Additional Comments:
-// 
+//   Com o nucleo parado por ECALL/EBREAK, o LED16 acende (verde = ECALL,
+//   vermelho = EBREAK) e o display de 7 segmentos passa a mostrar o PC da
+//   instrucao em hexa; rodando, o display segue o software (io_out1).
 //////////////////////////////////////////////////////////////////////////////////
 
 
@@ -32,11 +34,16 @@ module top_core (
     output logic [15:0] led,
     output logic [7:0]  c_7_segment,
     output logic [7:0]  a_7_segment,
+    output logic        led_rgb_1_r,
+    output logic        led_rgb_1_g,
     inout  wire  [10:1] JA
 );
 
     logic [3:0]  pmod_row;
     logic [31:0] io_out0, io_out1, io_out2;
+    logic        halt, halt_ebreak;
+    logic [31:0] halt_pc;
+    logic [7:0]  pc_segment, pc_anode;
 
     // Entradas genericas do core (lidas em 0x4000_0010 + 4k):
     //   in0 = chaves, in1 = {BTND, BTNR, BTNL, BTNU, BTNC}, in2 = linhas PMOD, in3 livre.
@@ -49,8 +56,13 @@ module top_core (
     assign pmod_row = JA[10:7];
 
     assign led         = io_out0[15:0];
-    assign c_7_segment = io_out1[7:0];
-    assign a_7_segment = io_out1[15:8];
+    // Parado: display mostra o PC da ECALL/EBREAK; rodando: segue o software.
+    assign c_7_segment = halt ? pc_segment : io_out1[7:0];
+    assign a_7_segment = halt ? pc_anode   : io_out1[15:8];
+
+    // LED16 apagado com o nucleo rodando; verde = ECALL, vermelho = EBREAK.
+    assign led_rgb_1_g = halt & ~halt_ebreak;
+    assign led_rgb_1_r = halt &  halt_ebreak;
 
     logic reset;
     // CPU_RESETN e ativo em nivel baixo; core espera reset ativo em nivel alto.
@@ -66,6 +78,16 @@ module top_core (
         .io_out0_o   (io_out0),
         .io_out1_o   (io_out1),
         .io_out2_o   (io_out2),
-        .io_out3_o   ()
+        .io_out3_o   (),
+        .halt_o      (halt),
+        .halt_ebreak_o(halt_ebreak),
+        .halt_pc_o   (halt_pc)
+    );
+
+    display_hex display_pc (
+        .clk    (clk),
+        .value_i(halt_pc),
+        .seg_o  (pc_segment),
+        .an_o   (pc_anode)
     );
 endmodule

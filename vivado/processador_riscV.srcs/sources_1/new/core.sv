@@ -38,8 +38,10 @@
  *
  * A interface externa contem clock, reset e as quatro entradas e quatro
  * saidas genericas de E/S (MMIO) de 32 bits; o significado de cada uma na
- * placa e definido no top_core. Os sinais de PC, instrucao e resultados
- * permanecem internos ao modulo. O banco de
+ * placa e definido no top_core. Tambem sai o estado de parada: ECALL e EBREAK
+ * congelam o PC (o `control_unit` zera o `pc_write`) e o nucleo fica parado
+ * ate o reset, com `halt_o` em 1 e o PC da instrucao em `halt_pc_o`. Os demais
+ * sinais de instrucao e resultados permanecem internos ao modulo. O banco de
  * registradores não possui reset; `reset_i` reinicia somente o PC (e a
  * instrução registrada, que volta à palavra 0) por meio do módulo `search`.
  *
@@ -60,6 +62,11 @@
  * @param io_in0_i..io_in3_i Entradas genericas, lidas em 0x4000_0010 + 4k.
  * @retval io_out0_o..io_out3_o Saidas genericas, somente escrita, em
  *                              0x4000_0000 + 4k (a leitura devolve 0).
+ * @retval halt_o 1 enquanto o nucleo estiver parado por ECALL/EBREAK.
+ * @retval halt_ebreak_o Qual instrucao parou o nucleo: 0 = ECALL, 1 = EBREAK
+ *                       (bit 20 da instrucao); so vale com `halt_o` em 1.
+ * @retval halt_pc_o PC da instrucao atual; com `halt_o` em 1, o endereco da
+ *                   ECALL/EBREAK.
  */
 module core #(
     parameter int XLEN = 32,
@@ -77,7 +84,10 @@ module core #(
     output logic [31:0] io_out0_o,
     output logic [31:0] io_out1_o,
     output logic [31:0] io_out2_o,
-    output logic [31:0] io_out3_o
+    output logic [31:0] io_out3_o,
+    output logic        halt_o,
+    output logic        halt_ebreak_o,
+    output logic [XLEN-1:0] halt_pc_o
 );
 
 
@@ -200,6 +210,11 @@ module core #(
         .io_out2_o   (io_out2_o),
         .io_out3_o   (io_out3_o)
     );
+
+    // Parada por ECALL/EBREAK: o pc_write so vai a 0 no opcode SYSTEM.
+    assign halt_o        = ~pc_write_enable;
+    assign halt_ebreak_o = instruction[20];
+    assign halt_pc_o     = pc;
 
     write_back #(.XLEN(XLEN)) write_back_inst (
         .alu_result_i(alu_result),

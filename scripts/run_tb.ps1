@@ -69,7 +69,7 @@ $Tests = [ordered]@{
     tb_netlist_program   = Src $Sim   tb_netlist_program   @('alu', 'control_unit', 'imm_gen', 'register_file',
                                                              'decoder', 'execution', 'instruction_memory',
                                                              'search', 'data_memory', 'write_back', 'core',
-                                                             'top_core')
+                                                             'display_hex', 'top_core')
 }
 
 # Testbenches que usam um programa compilado (software/build_sw.ps1) em vez dos

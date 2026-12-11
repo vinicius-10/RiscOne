@@ -26,7 +26,7 @@ O subconjunto de instruções que a unidade de controle declara implementar é:
 - **Branches:** `BEQ`, `BNE`, `BLT`, `BGE`, `BLTU`, `BGEU`.
 - **Outras:** `LUI`, `AUIPC`, `JAL`, `JALR`.
 
-Opcode não reconhecido não gera escrita em registrador ou memória nem exceção/trap; o PC continua pelo caminho sequencial conforme o controle padrão. A decodificação é estrita: codificações inválidas dentro de um opcode conhecido também viram NOP — R-type com `funct7` diferente de `0000000`/`0100000` (ex.: `MUL` da extensão M), `SLLI`/`SRLI`/`SRAI` com `imm[11:5]` inválido, `JALR` com `funct3 ≠ 000`, e `funct3` sem instrução em loads/stores/branches. `ECALL`, `EBREAK` e `FENCE` executam como NOP.
+Opcode não reconhecido não gera escrita em registrador ou memória nem exceção/trap; o PC continua pelo caminho sequencial conforme o controle padrão. A decodificação é estrita: codificações inválidas dentro de um opcode conhecido também viram NOP — R-type com `funct7` diferente de `0000000`/`0100000` (ex.: `MUL` da extensão M), `SLLI`/`SRLI`/`SRAI` com `imm[11:5]` inválido, `JALR` com `funct3 ≠ 000`, e `funct3` sem instrução em loads/stores/branches. `FENCE` executa como NOP. `ECALL` e `EBREAK` (opcode SYSTEM, decodificado só pelo opcode) param o núcleo até o reset (§8.1, item 1).
 
 ### 2.2 Registradores e estado
 
@@ -207,7 +207,7 @@ Não há questões em aberto no momento. Os itens abaixo registram o que foi dec
 
 Por enquanto **não serão implementados** traps nem tratamento de desalinhamento. Podem ser revistos no futuro; se forem, exigem CSRs (`mtvec`, `mepc`, `mcause`, `mtval`) e um caminho de exceção no `search`/`execution`.
 
-1. **Traps/exceções:** não há CSRs, interrupções nem traps. `ECALL`, `EBREAK` e `FENCE` executam como NOP. Instruções inválidas ou não suportadas (opcode desconhecido, `funct3`/`funct7` inválidos, extensão M) também viram NOP: não escrevem nada e o PC avança.
+1. **Traps/exceções:** não há CSRs, interrupções nem traps. `FENCE` executa como NOP. Desde 11/12/2026, `ECALL` e `EBREAK` param o núcleo: o `control_unit` zera o `pc_write`, o PC e a instrução ficam presos, o `core` sai com `halt_o`, `halt_ebreak_o` e `halt_pc_o`, e o `top_core` acende o LED16 (verde = ECALL, vermelho = EBREAK) e mostra o PC no display. Só o reset sai da parada; não há retorno, `mepc` nem `mcause` (como o PicoRV32 sem IRQ, `docs/ECALL_EBREAK_NUCLEOS.md`; plano `docs/planos/2026-12-11-ecall-ebreak-parada.md`). Como só o opcode é decodificado, CSR (Zicsr), `MRET` e `WFI` também param. Instruções inválidas ou não suportadas (opcode desconhecido, `funct3`/`funct7` inválidos, extensão M) também viram NOP: não escrevem nada e o PC avança.
 2. **Alvo de salto desalinhado:** `execution` zera só o bit 0 do alvo (como a ISA exige para `JALR`). Alvos com bit 1 em 1 não geram `instruction-address-misaligned`; a memória de instruções descarta `addr[1:0]`.
 3. **Load/store desalinhado:** halfword/word em endereço não alinhado não é suportado e não gera trap; o resultado é o da seleção de bytes da palavra alinhada. O software deve garantir alinhamento (o GCC já faz isso para dados com tipos naturais).
 
