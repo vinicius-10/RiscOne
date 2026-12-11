@@ -10,7 +10,8 @@
 // Target Devices: Artix-7 Nexys A7-100T
 // Tool Versions: Vivado 2025.2
 // Description: Roda um programa no top_core (RTL ou netlist funcsim) e confere
-//              o resultado pelos LEDs (protótipo da troca de programa).
+//              o resultado pelos LEDs (protótipo da troca de programa) e a
+//              parada por ECALL no fim (LED16 verde).
 //
 // Dependencies: top_core (RTL de sources_1/new ou netlist gerado pelo
 //               scripts/trocar_programa.ps1 -Sim)
@@ -28,7 +29,9 @@
  * @brief Espera o programa escrever o resultado nos LEDs e verifica 0xA5A5.
  *
  * Convenção do `selftest` e do `autoteste_placa`: no fim, `main()` escreve nos
- * LEDs 0xA5A5 (passou) ou 0xE000 | grupo (falhou).
+ * LEDs 0xA5A5 (passou) ou 0xE000 | grupo (falhou). Depois do 0xA5A5, main()
+ * retorna e o crt0 para o core com uma ECALL: o testbench espera o LED16 verde
+ * (led_rgb_1_g) e falha se acender o vermelho (EBREAK) ou se não parar.
  *
  * Com `USE_RESET` = 0 o testbench não aperta o reset: o core parte do estado
  * da configuração (PC = 0 e a instrução registrada = palavra 0 vinda do INIT
@@ -51,6 +54,7 @@ module tb_netlist_program #(
     logic        cpu_resetn = ~USE_RESET;
     logic [15:0] led;
     logic [7:0]  c_7_segment, a_7_segment;
+    logic        led_rgb_1_r, led_rgb_1_g;
     wire  [10:1] JA;
 
     top_core dut (
@@ -65,6 +69,8 @@ module tb_netlist_program #(
         .led         (led),
         .c_7_segment (c_7_segment),
         .a_7_segment (a_7_segment),
+        .led_rgb_1_r (led_rgb_1_r),
+        .led_rgb_1_g (led_rgb_1_g),
         .JA          (JA)
     );
 
@@ -72,7 +78,7 @@ module tb_netlist_program #(
 
     always #5 clk = ~clk;           // 100 MHz
 
-    int cycles;
+    int cycles, halt_cycles;
 
     initial begin
         $display("==============================================================");
@@ -95,7 +101,21 @@ module tb_netlist_program #(
             $display("STATUS: FAILED");
         end else if (led == LED_PASS) begin
             $display("[PASS] LEDs = 0x%04h apos %0d ciclos", led, cycles);
-            $display("STATUS: SUCCESS");
+            // main() retorna e o crt0 para na ECALL: LED16 verde.
+            for (halt_cycles = 0; halt_cycles < MAX_CYCLES; halt_cycles++) begin
+                @(negedge clk);
+                if (led_rgb_1_g || led_rgb_1_r) break;
+            end
+            if (led_rgb_1_g && !led_rgb_1_r) begin
+                $display("[PASS] parada por ECALL (LED16 verde) apos mais %0d ciclos", halt_cycles);
+                $display("STATUS: SUCCESS");
+            end else if (led_rgb_1_r) begin
+                $display("[FAIL] parada por EBREAK (LED16 vermelho)");
+                $display("STATUS: FAILED");
+            end else begin
+                $display("[FAIL] timeout: o core não parou depois do 0xA5A5 (LED16 apagado)");
+                $display("STATUS: FAILED");
+            end
         end else begin
             $display("[FAIL] LEDs = 0x%04h apos %0d ciclos (grupo %0d falhou)", led, cycles, led[12:0]);
             $display("STATUS: FAILED");
