@@ -52,3 +52,6 @@ andamento/
 
 # Relatório de tempo de execução gerado pelo Vivado (não versionar)
 dfx_runtime.txt
+
+#agy
+~/*
