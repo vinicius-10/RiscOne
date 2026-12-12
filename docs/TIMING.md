@@ -74,10 +74,294 @@ Sempre compare runs com o **mesmo programa** (coluna Programa): a síntese otimi
 | 2026-12-08 | protoC / _sel / _max (protótipo C) | placa / selftest | IMEM LUTRAM gravável (outra implementação da P1b) + `STARTUPE2` + flash QSPI no `out3`/`in3` (branch `worktree-agent-a76d82c6d8d472236`) | −0,472 / −0,472 / −0,025 | 95,5 / 99,8 | 1861 / 1861 / 1902 | 876 | 102 | 0 | sem poda; mesmo crítico da P1b. A diferença para o p1b (~0,27 ns) é de placement entre duas implementações equivalentes |
 | 2026-12-11 | base_parada | placa | referência antes da parada por ECALL/EBREAK (`pc_write` constante 1) | -0,224 | 97,8 | 1890 | 876 | 99 | 0 | `proximo_pc` −0,174 ns, 11 níveis, lógica 2,387 ns |
 | 2026-12-11 | parada | placa | ECALL/EBREAK param o núcleo (`pc_write = 0` no `OPCODE_SYSTEM`) + `display_hex` e LED16 no `top_core` (plano `docs/planos/2026-12-11-ecall-ebreak-parada.md`) | -0,618 | 94,2 | 1928 | 876 | 134 | 0 | −0,39 ns, TNS −1,6 → −11,0. O mux do `pc_write` não ganhou nível: o `pc_sel` continua em 2 LUTs antes da IMEM (LUT4 → LUT6). O `proximo_pc` (12 níveis, lógica 2,694) pega outro bit, com 1 CARRY4 a mais, e as famílias do RF, que a mudança não toca, também pioraram (−0,04 → −0,59): placement. +35 FFs/+38 LUTs são do `display_hex` |
+| 2026-12-12 | base_trap / _max | placa (`autoteste_placa` de 08/12, sem `ecall`) | estado atual (`main` `86ae859`, com a parada), `synth.ps1` | -0,618 / -0,296 | 94,2 / 97,1 | 1928 / 1932 | 876 | 134 / 139 | 0 | base da rodada de 12/12 |
+| 2026-12-12 | pblk400b | placa (`autoteste_placa` de 08/12, sem `ecall`) | Pblock rígido `SLICE_X4Y100:SLICE_X39Y149` no XDC do projeto | +0,125 | 101,3 | 1907 | 876 | 134 | 0 | **aplicado**; fecha 100 MHz no fluxo padrão (ver "Pblock aplicado ao XDC") |
+| 2026-12-12 | pblk / _max (protótipo) | placa (`autoteste_placa` de 08/12, sem `ecall`) | o mesmo RTL + Pblock rígido `SLICE_X0Y105:SLICE_X35Y144` numa cópia do XDC | -0,113 / -0,079 | 98,9 / 99,2 | 1928 / 1951 | 876 | 134 / 135 | 0 | melhora em média, mas depende da posição; não é o retângulo aplicado |
 
 **Ruído de placement (03/11/2026):** o fluxo é determinístico para a mesma entrada (`base_mmio` = `addr_dedicado`), mas netlists quase iguais (`mmio_sem_leitura` × `mmio_somente_escrita`, 2 LUTs de diferença) deram WNS 0,47 ns diferentes. Diferenças de WNS abaixo de ~0,5 ns não provam melhora ou piora de RTL.
 
 **Conclusão da comparação com `a94a053`:** a diferença entre o "≈ -4,6 ns" e o "-12,1 ns" vem do **programa** (placa × selftest), não do commit. Com o mesmo programa, `ff61b04` × `a94a053` dá −11,8 × −12,1 (selftest) e −4,7 × −5,4 (placa): ambas dentro da variação de placement de um design dominado pela RAM em FFs. Não foi revertido (`a94a053` traz decodificação estrita e escrita por faixa de byte no MMIO, que são funcionais).
+
+## Rodada de 12/12/2026 (Pblock e pré-roteamento das redes críticas)
+
+Testes 2 e 3b da seção 9 de [REFERENCIAS_ARTIGOS.md](REFERENCIAS_ARTIGOS.md), sobre o RTL da `main` `86ae859`, programa placa (`autoteste_placa` de 08/12, anterior à troca do fim do programa por `ecall`). O RTL não mudou. Protótipos em `build/prototipos/pblock/` (fora do git): uma síntese única (`synth.dcp`) e implementações a partir dela. Fluxos: padrão (`def`), o da `impl_6` da GUI (`f6`) e esforço máximo (`max`). O `def` repete o `synth.ps1` exatamente (-0,618); o `max` não (-0,519 contra -0,296 com o mesmo RTL).
+
+**Base sem Pblock:** `def` -0,618, `f6` -0,274, `max` -0,519 ns. O core sozinho já fica numa região de clock (X0Y2), com ~527 slices, 255 SLICEM.
+
+**Cuidado:** no Vivado 2025.2 o `create_pblock` já cria com `IS_SOFT = 1` (conferido antes do `place_design`) e o posicionador o trata como sugestão (356 de 2621 células fora num teste). Sem `set_property IS_SOFT FALSE` o teste não vale.
+
+**Tamanho do Pblock rígido** (WNS em ns, 0 células fora em todos):
+
+| Retângulo | SLICEM | `def` | `f6` | `max` |
+| :-- | --: | --: | --: | --: |
+| `X8Y100:X35Y149` | 300 | -0,511 | -0,371 | -0,585 |
+| `X0Y105:X35Y144` | 320 | -0,113 | -0,035 | -0,131 |
+| `X0Y100:X35Y149` | 400 | -0,306 | -0,250 | -0,068 |
+| `X2Y100:X37Y149` | 400 | -0,342 | -0,051 | -0,099 |
+| `X4Y100:X39Y149` | 400 | +0,125 | -0,109 | -0,155 |
+| `X0Y100:X51Y149` | 600 | -0,558 | -0,194 | -0,200 |
+
+**Comparação pareada** (mesma diretiva de `place_design` com e sem Pblock; depois `phys_opt Explore` e `route NoTimingRelaxation`). `q1`–`q3` são o retângulo de 320 deslocado (`X0Y102:X35Y141`, `X0Y109:X35Y148`, `X2Y105:X37Y144`):
+
+| Diretiva | sem | 320 | q1 | q2 | q3 |
+| :-- | --: | --: | --: | --: | --: |
+| `Default` | -0,537 | +0,041 | -0,180 | -0,166 | -0,559 |
+| `Explore` | -0,391 | +0,034 | -0,206 | -0,143 | -0,240 |
+| `ExtraTimingOpt` | -0,274 | -0,035 | -0,473 | -0,437 | -0,242 |
+| `ExtraNetDelay_high` | -0,106 | +0,096 | -0,087 | -0,190 | -0,199 |
+| `ExtraNetDelay_low` | -0,509 | -0,377 | -0,075 | -0,289 | -0,303 |
+| `ExtraPostPlacementOpt` | -0,358 | +0,020 | -0,289 | -0,080 | -0,216 |
+| `AltSpreadLogic_low` | -0,549 | -0,272 | -0,044 | -0,336 | -0,130 |
+| `AltSpreadLogic_medium` | -0,207 | -0,116 | -0,330 | -0,341 | -0,166 |
+| **média** | **-0,366** | **-0,076** | **-0,210** | **-0,248** | **-0,257** |
+| melhora sobre "sem" | | 8/8 | 6/8 | 5/8 | 6/8 |
+| fecham 100 MHz | 0/8 | 4/8 | 0/8 | 0/8 | 0/8 |
+
+- Com o retângulo de 400 SLICEM (`X0Y100:X35Y149`), a média pareada foi -0,249 ns, melhor que "sem" em 6 de 8 diretivas e sem fechar nenhuma (tabela completa abaixo).
+- O retângulo `X0Y105:X35Y144` ganha +0,29 ns em média, mas foi escolhido entre seis por ser o melhor, e deslocado o ganho cai para 0,11–0,16 ns. O ganho atribuível a "um Pblock de ~320 SLICEM" é da ordem de 0,15 ns, menor que o ruído de um run.
+- Grande demais (600 SLICEM) não muda nada; apertado demais (300 SLICEM para 255 usados) não ajudou.
+- **Aplicado ao XDC** com o retângulo `X4Y100:X39Y149`, o de maior WNS (ver "Pblock aplicado ao XDC", abaixo). Linhas (no teste da tabela acima, com `X0Y105:X35Y144`):
+
+```tcl
+create_pblock pb_core
+add_cells_to_pblock [get_pblocks pb_core] [get_cells core_inst]
+resize_pblock [get_pblocks pb_core] -add {SLICE_X0Y105:SLICE_X35Y144}
+set_property IS_SOFT FALSE [get_pblocks pb_core]
+```
+
+**Pré-roteamento das redes críticas** (BRISKI, listagem 3: desfaz a rota, roteia primeiro as redes dos N piores caminhos com `-auto_delay`, depois o resto com `AggressiveExplore -preserve -tns_cleanup`), sobre os três runs da base:
+
+| N caminhos | `def` | `f6` | `max` |
+| --: | --: | --: | --: |
+| 0 (base) | -0,618 | -0,274 | -0,519 |
+| 20 | -0,774 | -0,347 | -0,266 |
+| 50 | -0,536 | -0,263 | -0,660 |
+| 200 | -0,511 | -0,447 | -0,530 |
+
+Sem ganho consistente: **não usar.**
+
+### Pblock aplicado ao XDC (12/12/2026)
+
+Objetivo da rodada (decisão do usuário): **fechar 100 MHz neste projeto**. Os artigos servem de guia e de direção, não são o que está sendo validado. Por isso entrou no XDC a combinação de maior WNS (`hp400b_def`), mesmo sem o ganho médio estar acima do ruído:
+
+```tcl
+create_pblock pb_core
+add_cells_to_pblock [get_pblocks pb_core] [get_cells core_inst]
+resize_pblock [get_pblocks pb_core] -add {SLICE_X4Y100:SLICE_X39Y149}
+set_property IS_SOFT FALSE [get_pblocks pb_core]
+```
+
+Com o XDC do repositório, o `synth.ps1 -Tag pblk400b -App placa` deu **+0,125 ns** (TNS 0, 101,3 MHz, 0 CRITICAL WARNINGs), contra -0,618 ns sem o Pblock.
+
+A partir da síntese da GUI (`synth_1`) com o mesmo XDC, reproduzido em batch (0 células fora em todos):
+
+| Configuração | Equivale a | WNS (ns) | TNS (ns) | falhas |
+| :-- | :-- | --: | --: | --: |
+| `opt`, `place`, `route` | `impl_1` (padrões) **sem** `phys_opt_design` | **+0,125** | 0 | 0 |
+| `maior_esforco` | run `maior_esforco` | **+0,023** | 0 | 0 |
+| `opt`, `place`, `phys_opt`, `route` | `impl_1` (padrões) | -0,008 | -0,008 | 1 |
+| `Explore` em tudo | `impl_13` | -0,029 | -0,029 | 1 |
+| `ExtraNetDelay_high` | - | -0,031 | -0,043 | 2 |
+| `ExtraTimingOpt` | `impl_6` (run ativo em 12/12) | -0,109 | -0,147 | 4 |
+| `SSI_HighUtilSLRs` | `impl_8` | -0,286 | -2,782 | 24 |
+| `ExtraNetDelay_low` | `impl_7` | -0,401 | -3,651 | 28 |
+
+- **Na GUI:** rodar o `maior_esforco`, ou o `impl_1` com o `Post-Place Phys Opt Design` desmarcado. O `impl_6` não fecha com este Pblock.
+- A partir daqui o `synth.ps1` mede **com o Pblock**: não comparar direto com as linhas anteriores do histórico.
+- Se o RTL ou o programa instalado mudar, conferir o WNS de novo; o retângulo pode precisar ser trocado.
+
+### Detalhes: como foi medido
+
+- **RTL:** o da `main` `86ae859` (sem mudança). **Programa:** `sources_1/imports/new/*.mem` de 08/12 (`autoteste_placa`, `_halt` ainda com `j` para si mesmo).
+- **Síntese única:** `synth_design -top top_core -part xc7a100tcsg324-1` com o XDC do projeto, gravada em `synth.dcp`; todas as implementações partem dela. `general.maxThreads 8`, de 5 a 6 runs em paralelo.
+- **Fluxos:**
+  - `def`: `opt_design`; `place_design`; `route_design`.
+  - `f6` (= `impl_6` da GUI): `opt_design`; `place_design -directive ExtraTimingOpt`; `phys_opt_design -directive Explore`; `route_design -directive NoTimingRelaxation`.
+  - `max` (= `synth.ps1 -MaxEffort`): `opt_design -directive ExploreWithRemap`; `place_design -directive Explore`; `phys_opt_design -directive Explore`; `route_design -directive Explore`; `phys_opt_design -directive Explore`.
+  - Pareado (`par_*`): `opt_design`; `place_design -directive <diretiva>`; `phys_opt_design -directive Explore`; `route_design -directive NoTimingRelaxation`.
+- **Conferência dos fluxos:** `def` deu -0,618 ns, igual ao `synth.ps1` (`base_trap`). `f6` deu -0,274 ns, TNS -1,779 e 18 falhas, **idêntico** ao `impl_6` da GUI. `max` deu -0,519 ns contra -0,296 ns do `synth.ps1 -MaxEffort` com o mesmo RTL.
+- **Pblock:** `create_pblock pb_core`; `add_cells_to_pblock` com `core_inst`; `resize_pblock -add <retângulo>`. Flexível = `IS_SOFT 1` (padrão do Vivado 2025.2); rígido = `set_property IS_SOFT FALSE`.
+- **Colunas:** WNS, TNS e folgas em ns; "níveis" e "rota PC" são do pior caminho `proximo_pc`; "slices" e "SLICEM" são os ocupados pelo `core_inst`.
+- **Arquivos** (em `build/prototipos/pblock/`, fora do git, apagáveis): `synth.tcl`, `impl.tcl`, `preroute.tcl`, `relatorios.tcl`, `rodar.ps1`, `variantes*.ps1`, `proj/` (cópia com o Pblock no XDC, para o `synth.ps1`) e uma pasta por run com `timing.rpt`, `familias_det.txt` e `routed.dcp`.
+
+### Base sem Pblock (famílias)
+
+| Run | WNS | TNS | falhas | `proximo_pc` | níveis | rota PC | RF via DMEM | RF sem DMEM | store | MMIO | slices | SLICEM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `base_def` | -0,618 | -11,011 | 56 | -0,618 | 12 | 7,632 | -0,485 | -0,589 | 0,384 | 1,199 | 527 | 255 |
+| `base_f6` | -0,274 | -1,779 | 18 | -0,232 | 11 | 7,395 | -0,274 | -0,027 | 0,296 | 1,255 | 546 | 258 |
+| `base_max` | -0,519 | -17,129 | 79 | -0,519 | 10 | 7,720 | -0,513 | -0,326 | 0,317 | 1,159 | 527 | 260 |
+
+### Folga do Pblock contra a recomendação do artigo
+
+Lamprecht (2012) recomenda sobra de pelo menos 20%, de preferência 30–50%, em LUTs e SLICEM. O recurso apertado aqui é o SLICEM: o core ocupa ~255 (237 a 265 conforme o run), com 876 LUTRAM e 1928 LUTs no total.
+
+| SLICEM no retângulo | Sobra sobre 255 (livre) | SLICEM acima de 255 | LUT-RAM usada (876 / 4 por SLICEM) | Atende ao mínimo de 20% livre |
+| --: | --: | --: | --: | :-- |
+| 300 | 15% | +18% | 73% | não |
+| 320 | 20% | +25% | 68% | sim, no limite |
+| 400 | 36% | +57% | 55% | sim (faixa ideal) |
+| 600 | 57% | +135% | 37% | sim, com sobra |
+
+### Pblock flexível (18 runs)
+
+`IS_SOFT` ficou no padrão (1): o posicionador pode deixar células fora. No único run conferido (`p300_def`), 356 de 2621 células ficaram fora; a caixa ocupada de outros runs também passa do retângulo. Como o fluxo é determinístico, um run destes que fecha continua valendo como receita de bitstream, mas não mede o efeito do retângulo.
+
+| Run | Retângulo | WNS | TNS | falhas | `proximo_pc` | níveis | rota PC | RF via DMEM | RF sem DMEM | store | MMIO | slices | SLICEM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `p300_def` | `X8Y100:X35Y149` | -0,162 | -0,790 | 13 | -0,162 | 12 | 7,177 | -0,076 | 0,189 | 0,350 | 1,753 | 529 | 237 |
+| `p300_f6` | `X8Y100:X35Y149` | -0,248 | -0,665 | 5 | -0,248 | 9 | 7,648 | -0,106 | 0,008 | 0,959 | 1,263 | 548 | 228 |
+| `p300_max` | `X8Y100:X35Y149` | -0,119 | -0,804 | 10 | -0,119 | 12 | 7,264 | 0,184 | -0,105 | 0,830 | 0,789 | 549 | 248 |
+| `p320_def` | `X0Y105:X35Y144` | +0,006 | 0,000 | 0 | 0,006 | 12 | 7,222 | 0,020 | 0,149 | 0,728 | 1,929 | 543 | 254 |
+| `p320_f6` | `X0Y105:X35Y144` | -0,279 | -1,748 | 16 | -0,279 | 9 | 7,721 | -0,219 | -0,175 | 0,554 | 1,776 | 546 | 242 |
+| `p320_max` | `X0Y105:X35Y144` | -0,183 | -1,739 | 22 | -0,183 | 10 | 7,818 | -0,084 | 0,122 | 0,866 | 1,662 | 546 | 252 |
+| `p400_def` | `X0Y100:X35Y149` | -0,345 | -4,508 | 33 | -0,345 | 12 | 7,553 | -0,101 | -0,319 | 0,288 | 1,238 | 538 | 251 |
+| `p400_f6` | `X0Y100:X35Y149` | -0,467 | -8,879 | 53 | -0,467 | 9 | 7,935 | -0,385 | -0,173 | 0,717 | 2,060 | 560 | 265 |
+| `p400_max` | `X0Y100:X35Y149` | +0,030 | 0,000 | 0 | 0,030 | 12 | 6,935 | 0,047 | 0,059 | 0,592 | 2,246 | 526 | 251 |
+| `p400a_def` | `X2Y100:X37Y149` | -0,079 | -0,201 | 5 | -0,046 | 9 | 7,423 | -0,079 | -0,035 | 0,500 | 1,408 | 524 | 255 |
+| `p400a_f6` | `X2Y100:X37Y149` | -0,283 | -2,859 | 29 | -0,262 | 12 | 7,279 | -0,056 | -0,283 | 0,357 | 1,498 | 557 | 256 |
+| `p400a_max` | `X2Y100:X37Y149` | +0,000 | 0,000 | 0 | 0,000 | 9 | 7,190 | 0,050 | 0,018 | 0,912 | 1,314 | 554 | 249 |
+| `p400b_def` | `X4Y100:X39Y149` | -0,333 | -4,612 | 39 | -0,205 | 12 | 7,278 | -0,333 | -0,026 | 0,319 | 0,721 | 543 | 246 |
+| `p400b_f6` | `X4Y100:X39Y149` | -0,253 | -0,628 | 8 | -0,037 | 12 | 7,597 | -0,124 | -0,253 | 0,757 | 1,750 | 548 | 244 |
+| `p400b_max` | `X4Y100:X39Y149` | -0,444 | -8,599 | 48 | -0,444 | 8 | 7,978 | 0,571 | -0,430 | 0,226 | 1,292 | 552 | 252 |
+| `p510_def` | `X0Y100:X51Y149` | -0,695 | -17,553 | 90 | -0,507 | 12 | 7,517 | -0,481 | -0,695 | -0,149 | 1,029 | 541 | 246 |
+| `p510_f6` | `X0Y100:X51Y149` | -0,251 | -1,864 | 15 | -0,251 | 12 | 7,568 | -0,107 | -0,009 | 0,699 | 1,516 | 545 | 253 |
+| `p510_max` | `X0Y100:X51Y149` | -0,104 | -0,557 | 10 | -0,104 | 10 | 7,421 | -0,044 | -0,062 | 0,492 | 1,619 | 546 | 252 |
+
+### Pblock rígido (18 runs, 0 células fora em todos)
+
+| Run | Retângulo | WNS | TNS | falhas | `proximo_pc` | níveis | rota PC | RF via DMEM | RF sem DMEM | store | MMIO | slices | SLICEM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `hp300_def` | `X8Y100:X35Y149` | -0,511 | -3,928 | 26 | -0,511 | 9 | 8,027 | -0,252 | -0,218 | 0,788 | 1,690 | 513 | 229 |
+| `hp300_f6` | `X8Y100:X35Y149` | -0,371 | -3,895 | 32 | -0,371 | 9 | 7,876 | -0,295 | -0,092 | 0,354 | 1,461 | 526 | 226 |
+| `hp300_max` | `X8Y100:X35Y149` | -0,585 | -19,510 | 82 | -0,585 | 12 | 7,599 | -0,363 | -0,537 | 0,629 | 1,379 | 512 | 233 |
+| `hp320_def` | `X0Y105:X35Y144` | -0,113 | -0,178 | 5 | -0,013 | 12 | 6,950 | -0,113 | 0,354 | 0,399 | 2,109 | 521 | 255 |
+| `hp320_f6` | `X0Y105:X35Y144` | -0,035 | -0,039 | 2 | -0,035 | 10 | 7,307 | 0,064 | 0,074 | 0,884 | 2,206 | 545 | 241 |
+| `hp320_max` | `X0Y105:X35Y144` | -0,131 | -1,584 | 22 | -0,131 | 9 | 7,676 | -0,104 | -0,119 | 0,560 | 2,302 | 547 | 248 |
+| `hp400_def` | `X0Y100:X35Y149` | -0,306 | -0,756 | 5 | -0,306 | 12 | 7,558 | 0,102 | 0,140 | 0,190 | 1,469 | 533 | 252 |
+| `hp400_f6` | `X0Y100:X35Y149` | -0,250 | -0,686 | 7 | -0,250 | 11 | 7,354 | -0,029 | 0,028 | 0,951 | 1,964 | 529 | 264 |
+| `hp400_max` | `X0Y100:X35Y149` | -0,068 | -0,289 | 6 | -0,068 | 12 | 7,093 | 0,025 | -0,058 | 0,196 | 2,095 | 532 | 252 |
+| `hp400a_def` | `X2Y100:X37Y149` | -0,342 | -2,043 | 18 | -0,342 | 9 | 8,111 | -0,215 | -0,294 | 0,665 | 1,182 | 515 | 252 |
+| `hp400a_f6` | `X2Y100:X37Y149` | -0,051 | -0,090 | 2 | -0,051 | 11 | 7,200 | 0,038 | 0,067 | 0,883 | 1,890 | 529 | 257 |
+| `hp400a_max` | `X2Y100:X37Y149` | -0,099 | -1,120 | 19 | -0,099 | 11 | 7,796 | -0,092 | -0,064 | 0,379 | 1,407 | 556 | 244 |
+| `hp400b_def` | `X4Y100:X39Y149` | +0,125 | 0,000 | 0 | 0,141 | 9 | 7,306 | 0,125 | 0,463 | 0,881 | 2,022 | 519 | 249 |
+| `hp400b_f6` | `X4Y100:X39Y149` | -0,109 | -0,147 | 4 | -0,109 | 11 | 7,206 | 0,278 | 0,266 | 1,230 | 2,026 | 527 | 239 |
+| `hp400b_max` | `X4Y100:X39Y149` | -0,155 | -1,146 | 15 | -0,155 | 11 | 6,989 | -0,062 | -0,154 | 0,801 | 1,954 | 521 | 246 |
+| `hp510_def` | `X0Y100:X51Y149` | -0,558 | -15,986 | 76 | -0,519 | 12 | 7,677 | -0,558 | -0,427 | 0,254 | 1,540 | 521 | 234 |
+| `hp510_f6` | `X0Y100:X51Y149` | -0,194 | -0,505 | 5 | -0,194 | 9 | 7,489 | -0,168 | 0,229 | 0,928 | 1,581 | 546 | 255 |
+| `hp510_max` | `X0Y100:X51Y149` | -0,200 | -0,885 | 9 | -0,200 | 12 | 7,397 | 0,133 | 0,067 | 0,788 | 2,110 | 550 | 258 |
+
+### Comparação pareada (48 runs, todas as famílias)
+
+| Run | Retângulo | WNS | TNS | falhas | `proximo_pc` | níveis | rota PC | RF via DMEM | RF sem DMEM | store | MMIO | slices | SLICEM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `par_sem_Default` | sem Pblock | -0,537 | -8,497 | 52 | -0,537 | 12 | 7,758 | -0,369 | -0,395 | 0,325 | 1,257 | 536 | 256 |
+| `par_sem_Explore` | sem Pblock | -0,391 | -6,765 | 50 | -0,262 | 12 | 7,180 | -0,391 | -0,177 | 0,317 | 1,397 | 529 | 256 |
+| `par_sem_ExtraTimingOpt` | sem Pblock | -0,274 | -1,779 | 18 | -0,232 | 11 | 7,395 | -0,274 | -0,027 | 0,296 | 1,255 | 546 | 258 |
+| `par_sem_ExtraNetDelay_high` | sem Pblock | -0,106 | -0,307 | 4 | -0,106 | 9 | 7,724 | 0,038 | 0,041 | 0,464 | 1,550 | 530 | 273 |
+| `par_sem_ExtraNetDelay_low` | sem Pblock | -0,509 | -17,829 | 78 | -0,400 | 11 | 7,628 | -0,326 | -0,509 | 0,813 | 1,299 | 522 | 254 |
+| `par_sem_ExtraPostPlacementOpt` | sem Pblock | -0,358 | -4,354 | 34 | -0,358 | 12 | 7,311 | -0,136 | -0,335 | 0,300 | 1,273 | 537 | 257 |
+| `par_sem_AltSpreadLogic_low` | sem Pblock | -0,549 | -14,142 | 59 | -0,549 | 10 | 7,864 | -0,530 | -0,168 | 0,418 | 1,554 | 519 | 266 |
+| `par_sem_AltSpreadLogic_medium` | sem Pblock | -0,207 | -0,589 | 9 | -0,101 | 10 | 7,409 | -0,207 | 0,091 | 1,113 | 2,266 | 539 | 261 |
+| `par_p320_Default` | `X0Y105:X35Y144` | +0,041 | 0,000 | 0 | 0,060 | 11 | 7,076 | 0,071 | 0,041 | 0,534 | 2,094 | 521 | 255 |
+| `par_p320_Explore` | `X0Y105:X35Y144` | +0,034 | 0,000 | 0 | 0,034 | 12 | 7,336 | 0,181 | 0,099 | 0,654 | 2,049 | 522 | 255 |
+| `par_p320_ExtraTimingOpt` | `X0Y105:X35Y144` | -0,035 | -0,039 | 2 | -0,035 | 10 | 7,307 | 0,064 | 0,074 | 0,884 | 2,206 | 545 | 241 |
+| `par_p320_ExtraNetDelay_high` | `X0Y105:X35Y144` | +0,096 | 0,000 | 0 | 0,096 | 10 | 7,156 | 0,369 | 0,100 | 0,553 | 1,945 | 522 | 245 |
+| `par_p320_ExtraNetDelay_low` | `X0Y105:X35Y144` | -0,377 | -4,565 | 37 | -0,229 | 12 | 7,445 | -0,377 | -0,202 | 0,373 | 1,821 | 515 | 242 |
+| `par_p320_ExtraPostPlacementOpt` | `X0Y105:X35Y144` | +0,020 | 0,000 | 0 | 0,020 | 11 | 7,084 | 0,130 | 0,236 | 0,511 | 2,386 | 520 | 255 |
+| `par_p320_AltSpreadLogic_low` | `X0Y105:X35Y144` | -0,272 | -2,875 | 25 | -0,272 | 12 | 7,650 | -0,152 | -0,167 | 0,421 | 1,594 | 528 | 246 |
+| `par_p320_AltSpreadLogic_medium` | `X0Y105:X35Y144` | -0,116 | -0,387 | 6 | -0,084 | 11 | 7,831 | -0,116 | -0,014 | 0,332 | 1,387 | 526 | 241 |
+| `par_p400_Default` | `X0Y100:X35Y149` | -0,010 | -0,010 | 1 | 0,013 | 12 | 7,249 | -0,010 | 0,595 | 0,598 | 1,430 | 533 | 252 |
+| `par_p400_Explore` | `X0Y100:X35Y149` | -0,079 | -0,101 | 2 | -0,079 | 10 | 7,319 | 0,071 | 0,205 | 0,577 | 1,936 | 526 | 251 |
+| `par_p400_ExtraTimingOpt` | `X0Y100:X35Y149` | -0,250 | -0,686 | 7 | -0,250 | 11 | 7,354 | -0,029 | 0,028 | 0,951 | 1,964 | 529 | 264 |
+| `par_p400_ExtraNetDelay_high` | `X0Y100:X35Y149` | -0,439 | -1,601 | 15 | -0,439 | 10 | 7,720 | -0,095 | 0,143 | 0,303 | 1,391 | 521 | 243 |
+| `par_p400_ExtraNetDelay_low` | `X0Y100:X35Y149` | -0,438 | -9,675 | 58 | -0,438 | 12 | 7,733 | -0,385 | -0,185 | 0,546 | 1,298 | 536 | 250 |
+| `par_p400_ExtraPostPlacementOpt` | `X0Y100:X35Y149` | -0,103 | -0,235 | 5 | -0,067 | 12 | 7,613 | -0,103 | 0,084 | 0,384 | 1,529 | 537 | 252 |
+| `par_p400_AltSpreadLogic_low` | `X0Y100:X35Y149` | -0,222 | -2,319 | 20 | -0,175 | 12 | 7,135 | -0,222 | 0,089 | 0,683 | 2,198 | 530 | 245 |
+| `par_p400_AltSpreadLogic_medium` | `X0Y100:X35Y149` | -0,453 | -6,188 | 47 | -0,453 | 11 | 7,633 | -0,276 | -0,212 | -0,160 | 1,812 | 519 | 245 |
+| `par_q1_Default` | `X0Y102:X35Y141` | -0,180 | -1,731 | 19 | -0,153 | 10 | 7,814 | -0,180 | -0,176 | 0,435 | 0,987 | 530 | 250 |
+| `par_q1_Explore` | `X0Y102:X35Y141` | -0,206 | -0,525 | 9 | -0,206 | 11 | 7,345 | -0,071 | 0,231 | 1,026 | 1,342 | 534 | 250 |
+| `par_q1_ExtraTimingOpt` | `X0Y102:X35Y141` | -0,473 | -9,189 | 46 | -0,235 | 9 | 7,638 | -0,473 | 0,045 | 0,613 | 1,996 | 531 | 229 |
+| `par_q1_ExtraNetDelay_high` | `X0Y102:X35Y141` | -0,087 | -0,087 | 1 | 0,086 | 12 | 6,913 | 0,158 | -0,087 | 0,207 | 1,516 | 519 | 245 |
+| `par_q1_ExtraNetDelay_low` | `X0Y102:X35Y141` | -0,075 | -0,102 | 3 | -0,075 | 9 | 7,770 | 0,066 | -0,003 | 0,753 | 1,445 | 521 | 247 |
+| `par_q1_ExtraPostPlacementOpt` | `X0Y102:X35Y141` | -0,289 | -1,300 | 11 | -0,289 | 12 | 7,551 | -0,030 | 0,065 | 0,995 | 1,562 | 530 | 248 |
+| `par_q1_AltSpreadLogic_low` | `X0Y102:X35Y141` | -0,044 | -0,075 | 2 | -0,044 | 12 | 7,356 | 0,204 | 0,171 | 0,562 | 2,110 | 520 | 253 |
+| `par_q1_AltSpreadLogic_medium` | `X0Y102:X35Y141` | -0,330 | -4,187 | 37 | -0,202 | 12 | 7,217 | -0,330 | -0,318 | 0,434 | 1,359 | 525 | 247 |
+| `par_q2_Default` | `X0Y109:X35Y148` | -0,166 | -0,815 | 13 | -0,166 | 10 | 7,452 | -0,133 | 0,052 | 0,908 | 1,372 | 526 | 249 |
+| `par_q2_Explore` | `X0Y109:X35Y148` | -0,143 | -0,297 | 5 | -0,033 | 11 | 7,492 | 0,166 | -0,143 | 1,215 | 1,622 | 523 | 248 |
+| `par_q2_ExtraTimingOpt` | `X0Y109:X35Y148` | -0,437 | -6,487 | 44 | -0,357 | 11 | 7,806 | -0,437 | 0,169 | 0,584 | 1,757 | 545 | 235 |
+| `par_q2_ExtraNetDelay_high` | `X0Y109:X35Y148` | -0,190 | -0,420 | 6 | -0,190 | 9 | 7,463 | -0,079 | 0,127 | 0,684 | 1,205 | 542 | 251 |
+| `par_q2_ExtraNetDelay_low` | `X0Y109:X35Y148` | -0,289 | -2,056 | 21 | -0,194 | 9 | 7,842 | -0,094 | -0,289 | 0,228 | 1,531 | 528 | 249 |
+| `par_q2_ExtraPostPlacementOpt` | `X0Y109:X35Y148` | -0,080 | -0,082 | 2 | 0,016 | 12 | 7,382 | -0,002 | -0,080 | 0,891 | 1,235 | 531 | 249 |
+| `par_q2_AltSpreadLogic_low` | `X0Y109:X35Y148` | -0,336 | -2,741 | 22 | -0,336 | 9 | 8,114 | -0,089 | -0,330 | 0,513 | 1,429 | 547 | 249 |
+| `par_q2_AltSpreadLogic_medium` | `X0Y109:X35Y148` | -0,341 | -1,055 | 7 | -0,341 | 12 | 7,518 | -0,207 | -0,056 | 0,469 | 1,706 | 522 | 248 |
+| `par_q3_Default` | `X2Y105:X37Y144` | -0,559 | -11,918 | 57 | -0,559 | 12 | 7,609 | -0,473 | -0,069 | 0,632 | 2,107 | 518 | 237 |
+| `par_q3_Explore` | `X2Y105:X37Y144` | -0,240 | -3,110 | 32 | -0,239 | 10 | 7,500 | -0,240 | 0,033 | 0,598 | 2,158 | 515 | 238 |
+| `par_q3_ExtraTimingOpt` | `X2Y105:X37Y144` | -0,242 | -2,028 | 15 | 0,020 | 11 | 7,234 | -0,242 | 0,131 | 0,417 | 1,022 | 525 | 246 |
+| `par_q3_ExtraNetDelay_high` | `X2Y105:X37Y144` | -0,199 | -0,924 | 9 | 0,019 | 12 | 7,228 | -0,199 | 0,222 | 0,134 | 2,099 | 529 | 251 |
+| `par_q3_ExtraNetDelay_low` | `X2Y105:X37Y144` | -0,303 | -1,374 | 12 | -0,209 | 12 | 7,170 | -0,303 | -0,095 | 0,262 | 2,072 | 527 | 243 |
+| `par_q3_ExtraPostPlacementOpt` | `X2Y105:X37Y144` | -0,216 | -1,465 | 18 | -0,216 | 12 | 7,516 | -0,149 | -0,002 | 0,842 | 1,851 | 527 | 238 |
+| `par_q3_AltSpreadLogic_low` | `X2Y105:X37Y144` | -0,130 | -0,268 | 5 | -0,004 | 12 | 7,286 | -0,130 | 0,155 | 0,720 | 1,780 | 518 | 247 |
+| `par_q3_AltSpreadLogic_medium` | `X2Y105:X37Y144` | -0,166 | -0,243 | 3 | 0,244 | 9 | 7,277 | -0,166 | -0,040 | 1,258 | 1,486 | 525 | 242 |
+
+### Pré-roteamento (9 runs)
+
+Base de cada um: o `routed.dcp` do run `base_*` do mesmo fluxo. No `max`, um `phys_opt_design -directive Explore` depois da nova rota.
+
+| Run | redes pré-roteadas | WNS | TNS | falhas | `proximo_pc` | níveis | rota PC | RF via DMEM | RF sem DMEM | store | MMIO | slices | SLICEM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pre20_def` | 109 | -0,774 | -27,066 | 80 | -0,582 | 12 | 7,627 | -0,774 | -0,443 | 0,084 | 1,339 | 527 | 255 |
+| `pre20_f6` | 84 | -0,347 | -4,015 | 38 | -0,328 | 12 | 7,525 | 0,012 | -0,347 | 0,318 | 1,355 | 546 | 258 |
+| `pre20_max` | 77 | -0,266 | -5,720 | 44 | -0,266 | 12 | 7,444 | 0,049 | -0,213 | 0,586 | 1,320 | 527 | 260 |
+| `pre50_def` | 176 | -0,536 | -13,090 | 60 | -0,495 | 12 | 7,512 | -0,536 | -0,475 | 0,288 | 1,272 | 527 | 255 |
+| `pre50_f6` | 171 | -0,263 | -3,729 | 29 | -0,259 | 11 | 7,345 | -0,234 | -0,263 | 0,256 | 1,074 | 546 | 258 |
+| `pre50_max` | 195 | -0,660 | -35,056 | 97 | -0,660 | 11 | 7,924 | -0,609 | -0,617 | 0,477 | 1,060 | 527 | 260 |
+| `pre200_def` | 386 | -0,511 | -10,942 | 60 | -0,511 | 12 | 7,528 | -0,339 | -0,505 | 0,369 | 1,292 | 527 | 255 |
+| `pre200_f6` | 342 | -0,447 | -7,737 | 59 | -0,439 | 11 | 7,600 | -0,447 | -0,144 | -0,005 | 1,060 | 546 | 258 |
+| `pre200_max` | 391 | -0,530 | -29,501 | 93 | -0,528 | 11 | 7,735 | -0,530 | -0,525 | 0,576 | 1,115 | 527 | 260 |
+
+### Combinações que fecham 100 MHz (8 runs)
+
+Cada uma é reproduzível com o mesmo RTL, o mesmo `.mem` e o mesmo `synth.dcp`. Escolhidas entre muitas tentativas: não provam que o Pblock é melhor em geral e precisam ser procuradas de novo se o RTL ou o programa mudar.
+
+| WNS | Run | Pblock | Fluxo |
+| --: | :-- | :-- | :-- |
+| +0,125 | `hp400b_def` | rígido `X4Y100:X39Y149` | padrão |
+| +0,096 | `par_p320_ExtraNetDelay_high` | rígido `X0Y105:X35Y144` | `ExtraNetDelay_high` + `phys_opt` |
+| +0,041 | `par_p320_Default` | rígido `X0Y105:X35Y144` | `Default` + `phys_opt` |
+| +0,034 | `par_p320_Explore` | rígido `X0Y105:X35Y144` | `Explore` + `phys_opt` |
+| +0,030 | `p400_max` | flexível `X0Y100:X35Y149` | esforço máximo |
+| +0,020 | `par_p320_ExtraPostPlacementOpt` | rígido `X0Y105:X35Y144` | `ExtraPostPlacementOpt` + `phys_opt` |
+| +0,006 | `p320_def` | flexível `X0Y105:X35Y144` | padrão |
+| +0,000 | `p400a_max` | flexível `X2Y100:X37Y149` | esforço máximo |
+
+### Runs da GUI (lidos dos relatórios, sem Pblock; síntese `synth_1` de 11/12)
+
+| Run | WNS | TNS | falhas | Diretivas (`opt` / `place` / `phys_opt` / `route`) |
+| :-- | --: | --: | --: | :-- |
+| `maior_esforco` | -0,149 | -1,871 | 26 | `Explore` / `Explore` / `Explore` / `Explore -tns_cleanup` + `phys_opt Explore` depois da rota |
+| `impl_8` | -0,227 | -2,134 | 22 | - / `SSI_HighUtilSLRs` / `Explore` / `Explore` |
+| `impl_7` | -0,239 | -1,960 | 22 | `Explore` / `ExtraNetDelay_low` / `AggressiveExplore` / `NoTimingRelaxation` |
+| `impl_6` | -0,274 | -1,779 | 18 | - / `ExtraTimingOpt` / `Explore` / `NoTimingRelaxation` |
+| `impl_4`, `5`, `10`, `11`, `12` | -0,304 | -4,960 | 44 | `Explore` / `Auto_1`..`3` / `AggressiveExplore` / `NoTimingRelaxation` |
+| `impl_16` | -0,330 | -7,676 | 54 | `Explore` / `WLDrivenBlockPlacement` / `Explore` / `Explore` |
+| `impl_13` | -0,359 | -6,212 | 49 | `Explore` / `Explore` / `Explore` / `Explore` |
+| `impl_15` | -0,522 | -26,741 | 111 | `ExploreWithRemap` / `Explore` / `Explore` / `NoTimingRelaxation` + `phys_opt` |
+| `impl_9` | -0,654 | -20,323 | 68 | (diretivas não lidas) |
+
+O `maior_esforco` é melhor que o `synth.ps1 -MaxEffort` (-0,296 ns). Os dois diferem em `opt_design` (`Explore` × `ExploreWithRemap`), no `-tns_cleanup` da rota e na síntese (projeto da GUI × non-project); qual deles causa a diferença não foi testado.
+
+### Busca automática de Pblock (`scripts/busca_pblock.py`)
+
+```powershell
+python scripts\busca_pblock.py
+```
+
+- **Espaço:** quatro laços (`X0` 0 a 12 de 2 em 2, `Y0` 90 a 115 de 5 em 5, largura 32/36/40/44, altura 40/45/50), filtrados por 306 a 520 SLICEM: 427 posições (com o run sem Pblock), em `maior_esforco`, `impl_1` e `impl_35` = 1281 runs. A ordem começa no melhor conhecido e se afasta dele. Sem algoritmo genético: a lista fixa permite retomar e saber quando acabou.
+- **Entrada:** cópia da `synth_1` da GUI e do XDC sem as linhas de Pblock, feita na primeira execução (`build/busca_pblock/<nome>/base`). RTL ou programa novo: sintetizar na GUI e usar `--nome`.
+- **Planilha:** `build/busca_pblock/<nome>/resultados.csv`, gravada antes e depois de cada run; o que foi interrompido roda de novo.
+- **Tempo:** 3 runs em paralelo fizeram ~45 runs/h (com a máquina também sintetizando); a busca inteira leva mais de uma noite.
+- **Conferido em 12/12:** com o retângulo aplicado deu +0,125 / +0,023 / -0,008 ns (`impl_35` / `maior_esforco` / `impl_1`), iguais à reprodução anterior; sem Pblock, `maior_esforco` -0,149 ns, igual ao run da GUI. Queda no meio de um run, Ctrl+C, retomada, planilha bloqueada e fim da busca testados.
 
 ## Rodada de 10/12/2026 (protótipos dos artigos refeitos com a IMEM gravável)
 

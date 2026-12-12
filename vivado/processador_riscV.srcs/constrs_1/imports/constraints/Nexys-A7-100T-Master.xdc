@@ -214,3 +214,10 @@ set_property -dict { PACKAGE_PIN G18   IOSTANDARD LVCMOS33 PULLUP true } [get_po
 #set_property -dict { PACKAGE_PIN L14   IOSTANDARD LVCMOS33 } [get_ports { QSPI_DQ[2] }]; #IO_L2P_T0_D02_14 Sch=qspi_dq[2]
 #set_property -dict { PACKAGE_PIN M14   IOSTANDARD LVCMOS33 } [get_ports { QSPI_DQ[3] }]; #IO_L2N_T0_D03_14 Sch=qspi_dq[3]
 #set_property -dict { PACKAGE_PIN L13   IOSTANDARD LVCMOS33 } [get_ports { QSPI_CSN }]; #IO_L6P_T0_FCS_B_14 Sch=qspi_csn
+
+## Pblock do core (timing a 100 MHz; ver docs/TIMING.md, rodada de 12/12/2026).
+## IS_SOFT FALSE: sem isso o Vivado trata o retangulo como sugestao.
+create_pblock pb_core
+add_cells_to_pblock [get_pblocks pb_core] [get_cells core_inst]
+resize_pblock [get_pblocks pb_core] -add {SLICE_X4Y100:SLICE_X39Y149}
+set_property IS_SOFT FALSE [get_pblocks pb_core]
