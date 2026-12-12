@@ -351,9 +351,17 @@ Cada uma é reproduzível com o mesmo RTL, o mesmo `.mem` e o mesmo `synth.dcp`.
 
 O `maior_esforco` é melhor que o `synth.ps1 -MaxEffort` (-0,296 ns). Os dois diferem em `opt_design` (`Explore` × `ExploreWithRemap`), no `-tns_cleanup` da rota e na síntese (projeto da GUI × non-project); qual deles causa a diferença não foi testado.
 
-### Ideia não executada: busca automática de Pblock
+### Busca automática de Pblock (`scripts/busca_pblock.py`)
 
-Script em Python que gera retângulos (posição, largura, altura, com SLICEM >= 1,2 × 255) e diretivas, roda a partir de um checkpoint de síntese (o `synth_1` da GUI ou o `synth.dcp`), grava o WNS num CSV e refina em volta dos melhores. Estimativa: ~500 runs do fluxo padrão em 8 h com 5 em paralelo, com o PC sem suspender. O vencedor deve ser confirmado na GUI. Ainda por explorar: outras regiões de clock, lado direito do chip, outras proporções e deslocamentos maiores.
+```powershell
+python scripts\busca_pblock.py
+```
+
+- **Espaço:** quatro laços (`X0` 0 a 12 de 2 em 2, `Y0` 90 a 115 de 5 em 5, largura 32/36/40/44, altura 40/45/50), filtrados por 306 a 520 SLICEM: 427 posições (com o run sem Pblock), em `maior_esforco`, `impl_1` e `impl_1_sem_phys` = 1281 runs. A ordem começa no melhor conhecido e se afasta dele. Sem algoritmo genético: a lista fixa permite retomar e saber quando acabou.
+- **Entrada:** cópia da `synth_1` da GUI e do XDC sem as linhas de Pblock, feita na primeira execução (`build/busca_pblock/<nome>/base`). RTL ou programa novo: sintetizar na GUI e usar `--nome`.
+- **Planilha:** `build/busca_pblock/<nome>/resultados.csv`, gravada antes e depois de cada run; o que foi interrompido roda de novo.
+- **Tempo:** 3 runs em paralelo fizeram ~45 runs/h (com a máquina também sintetizando); a busca inteira leva mais de uma noite.
+- **Conferido em 12/12:** com o retângulo aplicado deu +0,125 / +0,023 / -0,008 ns (`impl_1_sem_phys` / `maior_esforco` / `impl_1`), iguais à reprodução anterior; sem Pblock, `maior_esforco` -0,149 ns, igual ao run da GUI. Queda no meio de um run, Ctrl+C, retomada, planilha bloqueada e fim da busca testados.
 
 ## Rodada de 10/12/2026 (protótipos dos artigos refeitos com a IMEM gravável)
 
