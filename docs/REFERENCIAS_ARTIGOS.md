@@ -192,4 +192,4 @@ Seis PDFs em `artigos/pdfs/`, resumidos pelo Gemini em `artigos/resumos/` (mesmo
 
 #50: N. Weaver, J. Wawrzynek, *The Effects of Datapath Placement and C-slow Retiming on Three Computational Benchmarks*, FCCM 2002 ([IEEE](https://doi.org/10.1109/fpga.2002.1106694)).
 
-**Pendente (adiado em 11/12/2026):** os testes 2 (Pblock) e 3b (pré-roteamento) não foram rodados. O RTL vai mudar antes, com a análise para implementar interrupção; medir sobre o RTL novo.
+**Feito em 12/12/2026:** os testes 2 (Pblock) e 3b (pré-roteamento) foram rodados sobre o RTL com a parada por ECALL/EBREAK. Pblock: ganho médio pequeno e dependente da posição; pré-roteamento: sem ganho. Ver "Rodada de 12/12/2026" em [TIMING.md](TIMING.md).
