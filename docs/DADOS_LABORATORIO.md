@@ -135,6 +135,50 @@ Programa de toggle: frequência do clock = frequência do pino × (2 × nº de i
 | Coincide com a pior família do STA? | `<sim/não>` |
 | Arquivo CSV da captura | `< >` |
 
+## 4.4 Teste prévio: frequência do clock com ESP32-S3 (em casa, antes do laboratório)
+
+Plano: [planos/2026-12-13-clock-mmcm-laboratorio.md](planos/2026-12-13-clock-mmcm-laboratorio.md).
+Confere que o MMCM muda mesmo o clock e valida o método antes do osciloscópio.
+
+- Programa `toggle_clock`: JA1 = f_clk / 1000 (meio período de 500 ciclos, conferido no `tb_toggle_clock`);
+  JA2/JA3/JA4 = f_clk / 2000, 4000, 8000; LEDs = contador ≫ 16 (o LED0 pisca a cada 0,33 s a 100 MHz).
+- Frequencímetro: `laboratorio/esp32_frequencimetro/esp32_frequencimetro.ino` (Arduino, core esp32 3.x,
+  Serial a 115200). Ligação: **JA1 (pino 1) → 330 Ω → GPIO 4** e **GND do PMOD (pino 5 ou 11) → GND**;
+  não ligar o VCC do PMOD.
+- Bitstreams (gravar com `.\scripts\programar_placa.ps1 -Bit <arquivo>`):
+  - 100 MHz direto (sem MMCM): `build/programa/toggle_clock/top_core.bit`
+    (`trocar_programa.ps1 toggle_clock -Run impl_35`).
+  - Com MMCM: `build/lab/<f>mhz_toggle_clock/top_core_mmcm.bit` (`bit_clock.ps1 -MHz <f>`; o `resumo.txt`
+    ao lado tem o MMCM, a frequência configurada e o WNS).
+
+caminhos absolutos dos Bitstream testado
+| # | caminho |
+|---|---------------|
+| 1 | D:\valuc\tcc\processador_riscV\build\programa\toggle_clock\top_core.bit |
+| 2 | D:\valuc\tcc\processador_riscV\build\lab\10mhz_toggle_clock\top_core_mmcm.bit |
+| 3 | D:\valuc\tcc\processador_riscV\build\lab\20mhz_toggle_clock\top_core_mmcm.bit |
+| 4 | D:\valuc\tcc\processador_riscV\build\lab\100mhz_toggle_clock\top_core_mmcm.bit |
+
+para gravar cada um basta trocar o *CAMINHO* para cada um:
+
+>powershell -ExecutionPolicy Bypass -File D:\valuc\tcc\processador_riscV\scripts\programar_placa.ps1 -Bit *CAMINHO*
+
+
+| # | Data/hora | Bitstream | f configurada (MHz) | WNS do STA (ns) | f_pino ESP32, média (Hz) | f_clk medida (MHz) | Desvio (ppm) | Janela da média (s) | LED0 (período a olho) | Observação |
+|---|-----------|-----------|---------------------|-----------------|--------------------------|--------------------|--------------|---------------------|-----------------------|------------|
+| 1 | 13/12-12:10 | 100 MHz direto | 100 | 0.125 | 99999.000 | 99.99900 | -12 | 100 | ~0.66 s | referência do método |
+| 2 | 13/12-12:20 | MMCM 10 MHz | 10 | 79.870 | 9999.990 | 9.99987 | -13 | 100 | ~6.5 s |  |
+| 3 | 13/12-12:35 | MMCM 20 MHz | 20 | 32.314 | 20000.00 | 19.99973 | -13 | 100 | ~3.3 s | |
+| 4 | 13/12-12:40 | MMCM 100 MHz | 100 | 0.105 | 99998.800 | 99.99867 | -13 | 100 | ~0.66 s | comparar com a #1 |
+
+Esperado: #2 e #3 com razões de 10× e 5× em relação à #1; #4 igual à #1 (mesmo oscilador da placa, o MMCM
+com divisão inteira não muda a frequência média). O desvio em ppm é o do oscilador da placa somado ao do
+cristal do ESP32; para separar os dois, comparar com o osciloscópio no laboratório.
+
+Conclusão (13/12/2026): o clock chega ao pino de saída e muda com o MMCM como configurado. As razões 10× e 5×
+se confirmam, e o #4 bate com o #1. O desvio é o mesmo nos quatro testes (−12 a −13 ppm), então ele vem dos
+osciladores (placa + ESP32) e não do MMCM. Método validado para o laboratório.
+
 ## 5. Arquivos e fotos
 
 | Arquivo | Conteúdo | Sessão |
