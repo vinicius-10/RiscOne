@@ -2,11 +2,15 @@
 # @brief Grava um bitstream na Nexys A7 pelo Hardware Manager do Vivado, em modo batch.
 #
 # Chamado pelo scripts/programar_placa.ps1, no diretorio build/placa/:
-#   vivado -mode batch -source programar_placa.tcl -tclargs <detect|program> [<arquivo.bit> [<arquivo.ltx>]]
+#   vivado -mode batch -source programar_placa.tcl -tclargs <detect|program|preparar> [<arquivo.bit> [<arquivo.ltx>]]
+#   (preparar: o segundo argumento e a pasta build/placa/preparo/, no lugar do .bit)
 # O .ltx (sondas de debug, ILA/VIO) e opcional: com ele, PROBES.FILE e FULL_PROBES.FILE apontam para ele.
 #
 # detect:  so conecta no hw_server local e lista o alvo JTAG e o FPGA encontrados.
 # program: alem disso, grava o .bit no FPGA (configuracao volatil, perde ao desligar a placa).
+# preparar: conecta e abre o alvo antes do bitstream existir (enquanto o trocar_programa roda), escreve
+#   pronto.txt na pasta e espera gravar.txt (linha 1: o .bit; linha 2: o .ltx, opcional). Depois grava como
+#   program. Assim a abertura do Hardware Manager sai do caminho da gravacao.
 #
 # Mensagens com o prefixo "PLACA:" sao repassadas pelo .ps1.
 # "PLACA: OK" = sucesso; "PLACA: SEM_PLACA" = nenhum alvo JTAG, cadeia JTAG vazia (placa desligada) ou
@@ -43,6 +47,22 @@ set dev [lindex $devs 0]
 current_hw_device $dev
 refresh_hw_device -update_hw_probes false $dev
 puts "PLACA: dispositivo $dev"
+
+if {$modo eq "preparar"} {
+    set pasta $bit
+    set pronto [file join $pasta pronto.txt]
+    set pedido [file join $pasta gravar.txt]
+    set f [open $pronto w]; puts $f ok; close $f
+    puts "PLACA: preparada"
+    # O -Preparado escreve gravar.txt por inteiro e so depois o renomeia: aqui basta ele existir.
+    while {![file exists $pedido]} { after 300 }
+    set f [open $pedido r]; set linhas [split [read $f] "\n"]; close $f
+    file delete -force $pedido
+    file delete -force $pronto
+    set bit [string trim [lindex $linhas 0]]
+    set ltx [string trim [lindex $linhas 1]]
+    set modo program
+}
 
 if {$modo eq "program"} {
     set t0 [clock milliseconds]

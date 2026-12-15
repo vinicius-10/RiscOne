@@ -27,6 +27,8 @@ param(
     [string]$Base,                # ou: build/synth/<Base>/top_core.bit (synth.ps1 -Tag <Base> -Bitstream)
     [switch]$Detect,              # so detecta a placa, sem gravar
     [switch]$Rapido,              # com -Detect: procura o adaptador USB-JTAG no Windows, sem abrir o Vivado
+    [switch]$Preparar,            # abre o Vivado e a placa antes do bitstream e espera o pedido de gravacao (-Preparado)
+    [switch]$Preparado,           # pede ao preparo (-Preparar) que grave o .bit de -App/-Bit/-Run/-Base
     [int]$TimeoutMin = 5,
     [string]$VivadoBin = $(if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { 'D:\ProgramFiles\AMDVitis\2025.2\Vivado\bin' })
 )
@@ -35,6 +37,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $Root = Split-Path -Parent $PSScriptRoot
 $Out  = Join-Path $Root 'build\placa'
+$Prep = Join-Path $Out 'preparo'   # sinais do preparo: pronto.txt (placa aberta) e gravar.txt (o bit a gravar)
 $Tcl  = Join-Path $PSScriptRoot 'programar_placa.tcl'
 
 if ($Rapido) {
@@ -61,7 +64,10 @@ if ($Rapido) {
 Start-Registro 'programar_placa' $PSBoundParameters (Join-Path $Out 'vivado.log')
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
 
-if (-not $Detect) {
+if ($Preparar -and ($Detect -or $Preparado -or $App -or $Bit -or $Run -or $Base)) {
+    Write-Error '-Preparar nao leva bitstream, -Detect nem -Preparado'
+}
+if (-not $Detect -and -not $Preparar) {
     $n = @($App, $Bit, $Run, $Base | Where-Object { $_ }).Count
     if ($n -ne 1) { Write-Error 'Informe o bitstream: <app>, -Bit <arquivo.bit>, -Run <impl_N> ou -Base <tag> (so um), ou use -Detect' }
     if ($App) { $Bit = Join-Path $Root "build\programa\$App\top_core.bit" }
@@ -78,13 +84,27 @@ if (-not $Detect) {
     $Ltx = [IO.Path]::ChangeExtension($Bit, '.ltx')
     if (Test-Path $Ltx) { Write-Host "sondas: $((Resolve-Path $Ltx).Path)" } else { $Ltx = $null }
 }
+if ($Preparado) {
+    # Pedido ao preparo: o bit (e o .ltx, se houver) vai para gravar.txt, escrito inteiro e depois renomeado.
+    # O preparo (-Preparar) grava e sai. Sem preparo esperando, erro: quem chama grava pelo caminho normal.
+    if (-not (Test-Path (Join-Path $Prep 'pronto.txt'))) { Write-Error 'Nenhum preparo esperando a gravacao: rode programar_placa.ps1 -Preparar antes' }
+    $pedido = Join-Path $Prep 'gravar.tmp'
+    $conteudo = @($Bit); if ($Ltx) { $conteudo += $Ltx }
+    Set-Content -Path $pedido -Value $conteudo -Encoding ascii
+    Move-Item -Force $pedido (Join-Path $Prep 'gravar.txt')
+    Write-Host "gravacao pedida ao preparo: $Bit"
+    Exit-Script 0
+}
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 Get-ChildItem $Out -Force | Remove-Item -Recurse -Force
+New-Item -ItemType Directory -Force $Prep | Out-Null
 
-$modo = if ($Detect) { 'detect' } else { 'program' }
+$modo = if ($Detect) { 'detect' } elseif ($Preparar) { 'preparar' } else { 'program' }
 $tclArgs = @('-mode', 'batch', '-nojournal', '-log', 'vivado.log', '-source', ($Tcl -replace '\\', '/'), '-tclargs', $modo)
-if (-not $Detect) {
+if ($Preparar) {
+    $tclArgs += ($Prep -replace '\\', '/')
+} elseif (-not $Detect) {
     $tclArgs += ($Bit -replace '\\', '/')
     if ($Ltx) { $tclArgs += ($Ltx -replace '\\', '/') }   # so passa o argumento se existir (o .tcl le ltx vazio)
 }
@@ -95,9 +115,15 @@ $p = Start-Process -FilePath (Join-Path $VivadoBin 'vivado.bat') -ArgumentList $
     -WorkingDirectory $Out -NoNewWindow -PassThru `
     -RedirectStandardOutput (Join-Path $Out 'stdout.txt') -RedirectStandardError (Join-Path $Out 'stderr.txt')
 $null = $p.Handle  # sem isso o PowerShell 5.1 perde o ExitCode
-if (-not $p.WaitForExit($TimeoutMin * 60 * 1000)) {
-    try { $p.Kill() } catch {}
-    Write-Host "TIMEOUT apos $TimeoutMin min" -ForegroundColor Red; Exit-Script 2
+$limite = (Get-Date).AddMinutes($TimeoutMin); $avisou = $false
+while (-not $p.WaitForExit(500)) {
+    if ($Preparar -and -not $avisou -and (Test-Path (Join-Path $Prep 'pronto.txt'))) {
+        Write-Host 'placa preparada: aguardando o bitstream'; $avisou = $true
+    }
+    if ((Get-Date) -gt $limite) {
+        try { $p.Kill() } catch {}
+        Write-Host "TIMEOUT apos $TimeoutMin min" -ForegroundColor Red; Exit-Script 2
+    }
 }
 $sw.Stop()
 
