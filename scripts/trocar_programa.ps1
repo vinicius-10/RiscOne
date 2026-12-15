@@ -9,6 +9,8 @@
     .\scripts\trocar_programa.ps1 autoteste_placa -Base base -Sim # tambem roda o programa no netlist funcsim
     .\scripts\trocar_programa.ps1 leds -Base base -CheckOnly      # so confere a cobertura (sem .bit)
     .\scripts\trocar_programa.ps1 calculadora -Run impl_3         # base = implementacao impl_3 do projeto (GUI)
+    .\scripts\trocar_programa.ps1 -Preparar -Base base            # abre o checkpoint e espera o programa (job longo)
+    .\scripts\trocar_programa.ps1 autoteste_placa -Base base -Preparado   # manda o programa ao -Preparar
 
 .NOTES
     Base: -Base <tag> usa o checkpoint do synth.ps1 -SaveDcp e os .mem ao lado dele. -Run <impl_N>
@@ -26,26 +28,38 @@
     Tamanho das memorias (palavras) so do processador.json (memorias.imem.palavras e
     memorias.dmem.palavras; sem eles o script para com erro): base de outro tamanho falha na
     conferencia da cobertura e nada e gerado.
-    Codigo de saida: 0 se tudo deu certo, 1 se a simulacao falhou, 2 se o Vivado falhou.
+    Preparo (contrato 1.11.0): -Preparar abre o checkpoint em build/troca_preparo/ (Vivado proprio, sem
+    o programa), escreve pronto.txt e espera pedido.txt. -Preparado (depois da compilacao) confere que o
+    preparo e da mesma base (base.txt), faz as conferencias e escreve pedido.txt; o preparo gera o .bit
+    na pasta do programa e sai. Sem preparo esperando, -Preparado sai com 1.
+    Codigo de saida: 0 se tudo deu certo, 1 se a simulacao falhou (ou -Preparado sem preparo), 2 se o Vivado falhou.
 #>
 param(
-    [Parameter(Mandatory = $true, Position = 0)]
-    [string]$App,                 # software/apps/<App> (compilado com build_sw.ps1) ou 'placa' (.mem instalados)
+    [Parameter(Position = 0)]
+    [string]$App,                 # software/apps/<App> (compilado com build_sw.ps1) ou 'placa' (.mem instalados); sem -Preparar
     [string]$Base,                # tag do synth.ps1 -SaveDcp (build/synth/<Base>/top_core_routed.dcp)
     [string]$Run,                 # ou: run de implementacao do projeto (ex.: impl_3), em vez de -Base
     [switch]$CheckOnly,           # so confere cobertura e leitura de volta, sem write_bitstream
     [switch]$Sim,                 # gera o netlist funcsim e roda o tb_netlist_program nele
+    [switch]$Preparar,            # abre o checkpoint da base antes do programa existir e espera o -Preparado
+    [switch]$Preparado,           # manda o programa de <App> ao preparo (-Preparar) da mesma base
     [int]$TimeoutMin = 30,
     [string]$VivadoBin = $(if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { 'D:\ProgramFiles\AMDVitis\2025.2\Vivado\bin' })
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'comum.ps1')
-$Root   = Split-Path -Parent $PSScriptRoot
-$Srcs   = Get-PastaSrcs   # <projeto do Vivado>.srcs (docs/CONTRATO_SCRIPTS.md)
-$MemDir = Join-Path $Srcs 'sources_1\imports\new'
-$Out    = Join-Path $Root "build\programa\$App"
-$Tcl    = Join-Path $PSScriptRoot 'trocar_programa.tcl'
+$Root    = Split-Path -Parent $PSScriptRoot
+$Srcs    = Get-PastaSrcs   # <projeto do Vivado>.srcs (docs/CONTRATO_SCRIPTS.md)
+$MemDir  = Join-Path $Srcs 'sources_1\imports\new'
+$PrepDir = Join-Path $Root 'build\troca_preparo'   # preparo: pronto.txt, pedido.txt, base.txt (fora de build/programa)
+$Tcl     = Join-Path $PSScriptRoot 'trocar_programa.tcl'
+
+if ($Preparar -and ($App -or $CheckOnly -or $Sim -or $Preparado)) {
+    Write-Error '-Preparar nao leva <App>, -CheckOnly, -Sim nem -Preparado'
+}
+if (-not $Preparar -and -not $App) { Write-Error 'Informe o programa: <App> (ou -Preparar)' }
+$Out = if ($App) { Join-Path $Root "build\programa\$App" } else { $PrepDir }
 
 Start-Registro 'trocar_programa' $PSBoundParameters (Join-Path $Out 'vivado.log')
 try {   # ate o fim do script; o finally fecha o registro de execucao (build/execucoes)
@@ -66,6 +80,52 @@ if ($Base) {
     if (-not $Dcp) { Write-Error "Checkpoint roteado nao encontrado em $RunDir (rode a implementacao do $Run no Vivado)" }
 }
 Write-Host "base: $Dcp"
+$fwd = { param($x) $x -replace '\\', '/' }
+
+if ($Preparado) {
+    # O preparo tem que ser desta base: o -Preparar gravou a base em base.txt.
+    if (-not (Test-Path (Join-Path $PrepDir 'pronto.txt'))) { Write-Error 'Nenhum preparo esperando o programa: rode trocar_programa.ps1 -Preparar antes' }
+    $baseDoPreparo = Get-Content (Join-Path $PrepDir 'base.txt') -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($baseDoPreparo -ne $Dcp) { Write-Error "O preparo esperando e de outra base ($baseDoPreparo), nao de $Dcp" }
+}
+
+if ($Preparar) {
+    # Abre o checkpoint e espera o programa. O .bit sai na pasta do programa, indicada no pedido.
+    New-Item -ItemType Directory -Force $PrepDir | Out-Null
+    Get-ChildItem $PrepDir -Force | Remove-Item -Recurse -Force
+    Set-Content -Path (Join-Path $PrepDir 'base.txt') -Value $Dcp -Encoding ascii
+    $quoted = @('-mode', 'batch', '-nojournal', '-log', 'vivado.log', '-source', (& $fwd $Tcl),
+                '-tclargs', 'preparar', (& $fwd $Dcp), (& $fwd $PrepDir), (& $fwd $BaseMem), $Mem.ImemPalavras, $Mem.DmemPalavras) |
+        ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $p = Start-Process -FilePath (Join-Path $VivadoBin 'vivado.bat') -ArgumentList $quoted `
+        -WorkingDirectory $PrepDir -NoNewWindow -PassThru `
+        -RedirectStandardOutput (Join-Path $PrepDir 'stdout.txt') -RedirectStandardError (Join-Path $PrepDir 'stderr.txt')
+    $null = $p.Handle  # sem isso o PowerShell 5.1 perde o ExitCode
+    $limite = (Get-Date).AddMinutes($TimeoutMin); $avisou = $false
+    while (-not $p.WaitForExit(500)) {
+        if (-not $avisou -and (Test-Path (Join-Path $PrepDir 'pronto.txt'))) {
+            Write-Host 'base preparada: aguardando o programa'; $avisou = $true
+        }
+        if ((Get-Date) -gt $limite) {
+            try { $p.Kill() } catch {}
+            Write-Host "TIMEOUT apos $TimeoutMin min" -ForegroundColor Red; Exit-Script 2
+        }
+    }
+    $log = Get-Content (Join-Path $PrepDir 'vivado.log') -ErrorAction SilentlyContinue
+    $log | Where-Object { $_ -match '^TROCA:' } | ForEach-Object { Write-Host ($_ -replace '^TROCA:\s*', '') }
+    if ($p.ExitCode -ne 0 -or -not ($log -match '^TROCA: OK')) {
+        Write-Host "Vivado falhou (codigo $($p.ExitCode)). Erros:" -ForegroundColor Red
+        $log | Where-Object { $_ -match '^ERROR|^CRITICAL' } | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
+        $log | Select-Object -Last 8 | ForEach-Object { Write-Host "  | $_" }
+        Write-Host "  log: $(Join-Path $PrepDir 'vivado.log')"
+        Exit-Script 2
+    }
+    Write-Host ("Vivado (preparo, do inicio ao fim): {0:N1} s" -f $sw.Elapsed.TotalSeconds)
+    $saida = $log | Where-Object { $_ -match '^TROCA: saida (.*) (bit|check)$' } | Select-Object -First 1
+    if ($saida -match '^TROCA: saida (.*) bit$') { Write-Host "bitstream: $(Join-Path $Matches[1] 'top_core.bit')" }
+    Exit-Script 0
+}
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 Get-ChildItem $Out -Force | Remove-Item -Recurse -Force
@@ -78,6 +138,18 @@ if ($App -eq 'placa') {
         Write-Error "build_sw.ps1 $App falhou (ver $swLog)"
     }
     Copy-Item (Join-Path $Root "software\build\$App\*.mem") $Out
+}
+
+$modo = if ($CheckOnly) { 'check' } else { 'bit' }
+if ($Preparado) {
+    # Pedido ao preparo: os .mem ja estao na pasta do programa; o preparo grava o .bit ali.
+    $pedido = Join-Path $PrepDir 'pedido.tmp'
+    $linhas = @((& $fwd (Join-Path $Out 'program_bytes.mem')), (& $fwd (Join-Path $Out 'data.mem')), $modo,
+                $(if ($Sim) { 'sim' } else { 'nosim' }), (& $fwd $Out))
+    Set-Content -Path $pedido -Value $linhas -Encoding ascii
+    Move-Item -Force $pedido (Join-Path $PrepDir 'pedido.txt')
+    Write-Host "programa $App pedido ao preparo"
+    Exit-Script 0
 }
 
 # Executa uma ferramenta do Vivado com saida em arquivo; devolve o codigo de saida.
@@ -94,8 +166,6 @@ function Invoke-Tool([string]$tool, [string[]]$toolArgs, [string]$logName) {
     return $p.ExitCode
 }
 
-$modo = if ($CheckOnly) { 'check' } else { 'bit' }
-$fwd = { param($x) $x -replace '\\', '/' }
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $code = Invoke-Tool 'vivado' @('-mode', 'batch', '-nojournal', '-log', 'vivado.log', '-source', (& $fwd $Tcl),
                               '-tclargs', (& $fwd $Dcp), 'program_bytes.mem', 'data.mem', $modo, $(if ($Sim) { 'sim' } else { 'nosim' }),

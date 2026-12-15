@@ -23,7 +23,16 @@
 #
 # Mensagens com o prefixo "TROCA:" sao repassadas pelo .ps1. "TROCA: OK" = sucesso.
 
-lassign $argv dcp prog_mem data_mem modo sim dir_base IMEM_WORDS DMEM_WORDS
+# Modo preparar (contrato 1.11.0): o checkpoint abre antes do programa existir.
+#   vivado ... -tclargs preparar <dcp> <pasta_sinal> <dir_base> <palavras_imem> <palavras_dmem>
+# Depois de abrir, escreve pasta_sinal/pronto.txt e espera pasta_sinal/pedido.txt, com 5 linhas:
+# program_bytes.mem, data.mem, check|bit, sim|nosim e a pasta de saida (o cwd passa a ser essa pasta).
+set preparo [expr {[lindex $argv 0] eq "preparar"}]
+if {$preparo} {
+    lassign $argv _ dcp dir_sinal dir_base IMEM_WORDS DMEM_WORDS
+} else {
+    lassign $argv dcp prog_mem data_mem modo sim dir_base IMEM_WORDS DMEM_WORDS
+}
 foreach n [list $IMEM_WORDS $DMEM_WORDS] {
     if {![string is integer -strict $n] || $n <= 0} { error "tamanho de memoria invalido nos argumentos: '$n' (palavras)" }
 }
@@ -161,6 +170,20 @@ proc ffs_diferencas {ffs w0} {
 set t0 [clock milliseconds]
 open_checkpoint $dcp
 set t_open [expr {[clock milliseconds] - $t0}]
+
+if {$preparo} {
+    set f [open [file join $dir_sinal pronto.txt] w]; puts $f ok; close $f
+    puts "TROCA: preparada"
+    set pedido [file join $dir_sinal pedido.txt]
+    while {![file exists $pedido]} { after 300 }
+    set f [open $pedido r]; set campos [split [read $f] "\n"]; close $f
+    file delete -force $pedido
+    file delete -force [file join $dir_sinal pronto.txt]
+    lassign [lmap c $campos {string trim $c}] prog_mem data_mem modo sim saida
+    # Bitstream e checkpoint saem na pasta do programa (cwd).
+    cd $saida
+    puts "TROCA: saida $saida $modo"
+}
 
 set imem [celulas_mem *search_inst/instr_mem/mem_reg*]
 set dmem [celulas_mem *data_memory_inst/mem_reg*]
