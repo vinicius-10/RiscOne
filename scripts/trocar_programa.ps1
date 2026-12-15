@@ -14,7 +14,8 @@
     Base: -Base <tag> usa o checkpoint do synth.ps1 -SaveDcp e os .mem ao lado dele. -Run <impl_N>
     usa a implementacao escolhida no Vivado (<projeto>.runs/<Run>/, so leitura; o projeto vem de
     $env:RISCV_PROJETO_VIVADO, do processador.json ou e o vivado/processador_riscV.xpr):
-    top_core_postroute_physopt.dcp se existir (phys_opt depois do route), senao top_core_routed.dcp;
+    <top>_postroute_physopt.dcp se existir (phys_opt depois do route), senao <top>_routed.dcp (o top pode ser
+    top_core ou top_core_ila, com a ILA);
     o programa dela sao os .mem instalados em sources_1/imports/new (os da implementacao: se forem
     trocados depois, a conferencia da base falha e nada e gerado).
     Usa scripts/trocar_programa.tcl. Saida em build/programa/<App>/ (ignorado pelo git):
@@ -57,8 +58,10 @@ if ($Base) {
     if (-not (Test-Path $Dcp)) { Write-Error "Checkpoint base nao encontrado: $Dcp (rode synth.ps1 -Tag $Base -SaveDcp)" }
 } else {
     $RunDir  = Join-Path (Get-PastaRuns) $Run
-    $Dcp     = @('top_core_postroute_physopt.dcp', 'top_core_routed.dcp') | ForEach-Object { Join-Path $RunDir $_ } |
-               Where-Object { Test-Path $_ } | Select-Object -First 1
+    # O top pode ter outro nome (ex.: top_core_ila, com a ILA): acha pelo sufixo, o pos-phys_opt antes do routed.
+    $Dcp     = @('*_postroute_physopt.dcp', '*_routed.dcp') | ForEach-Object {
+                   Get-ChildItem -Path $RunDir -Filter $_ -File -ErrorAction SilentlyContinue | Sort-Object Name
+               } | Select-Object -First 1 -ExpandProperty FullName
     $BaseMem = $MemDir
     if (-not $Dcp) { Write-Error "Checkpoint roteado nao encontrado em $RunDir (rode a implementacao do $Run no Vivado)" }
 }
