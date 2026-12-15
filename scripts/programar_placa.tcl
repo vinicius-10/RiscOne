@@ -2,7 +2,8 @@
 # @brief Grava um bitstream na Nexys A7 pelo Hardware Manager do Vivado, em modo batch.
 #
 # Chamado pelo scripts/programar_placa.ps1, no diretorio build/placa/:
-#   vivado -mode batch -source programar_placa.tcl -tclargs <detect|program> [<arquivo.bit>]
+#   vivado -mode batch -source programar_placa.tcl -tclargs <detect|program> [<arquivo.bit> [<arquivo.ltx>]]
+# O .ltx (sondas de debug, ILA/VIO) e opcional: com ele, PROBES.FILE e FULL_PROBES.FILE apontam para ele.
 #
 # detect:  so conecta no hw_server local e lista o alvo JTAG e o FPGA encontrados.
 # program: alem disso, grava o .bit no FPGA (configuracao volatil, perde ao desligar a placa).
@@ -11,7 +12,7 @@
 # "PLACA: OK" = sucesso; "PLACA: SEM_PLACA" = nenhum alvo JTAG, cadeia JTAG vazia (placa desligada) ou
 # FPGA xc7a100t nao encontrado.
 
-lassign $argv modo bit
+lassign $argv modo bit ltx
 
 open_hw_manager
 connect_hw_server -allow_non_jtag
@@ -46,8 +47,16 @@ puts "PLACA: dispositivo $dev"
 if {$modo eq "program"} {
     set t0 [clock milliseconds]
     set_property PROGRAM.FILE $bit $dev
-    set_property PROBES.FILE {} $dev
+    if {$ltx ne ""} {
+        # Mesma sequencia do teste1_ila.ps1 (-Capturar): as sondas so aparecem se estiverem setadas antes de gravar.
+        set_property PROBES.FILE $ltx $dev
+        set_property FULL_PROBES.FILE $ltx $dev
+        puts "PLACA: sondas $ltx"
+    } else {
+        set_property PROBES.FILE {} $dev
+    }
     program_hw_devices $dev
+    if {$ltx ne ""} { refresh_hw_device $dev }
     puts "PLACA: gravado em [expr {([clock milliseconds] - $t0) / 1000.0}] s"
 }
 

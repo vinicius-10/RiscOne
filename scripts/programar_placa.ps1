@@ -73,6 +73,10 @@ if (-not $Detect) {
     $Bit = (Resolve-Path $Bit).Path
     $info = Get-Item $Bit
     Write-Host ("bitstream: {0} ({1:yyyy-MM-dd HH:mm})" -f $Bit, $info.LastWriteTime)
+    # Sondas de debug (ILA, VIO...): o .ltx de mesmo nome ao lado do .bit (o Vivado grava os dois). Sem ele, a
+    # gravacao segue como antes. Serve a qualquer debug core: o .ltx ja lista os cores que o bitstream tem.
+    $Ltx = [IO.Path]::ChangeExtension($Bit, '.ltx')
+    if (Test-Path $Ltx) { Write-Host "sondas: $((Resolve-Path $Ltx).Path)" } else { $Ltx = $null }
 }
 
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -80,7 +84,10 @@ Get-ChildItem $Out -Force | Remove-Item -Recurse -Force
 
 $modo = if ($Detect) { 'detect' } else { 'program' }
 $tclArgs = @('-mode', 'batch', '-nojournal', '-log', 'vivado.log', '-source', ($Tcl -replace '\\', '/'), '-tclargs', $modo)
-if (-not $Detect) { $tclArgs += ($Bit -replace '\\', '/') }
+if (-not $Detect) {
+    $tclArgs += ($Bit -replace '\\', '/')
+    if ($Ltx) { $tclArgs += ($Ltx -replace '\\', '/') }   # so passa o argumento se existir (o .tcl le ltx vazio)
+}
 $quoted = $tclArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
