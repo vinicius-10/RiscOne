@@ -9,15 +9,12 @@
 
 | Item | Valor |
 |------|-------|
-| Conversa com o orientador | Quarta, 09/12/2026 |
-| Decisão (fazer ou não) | `<sim/não>` |
-| Data da sessão 0 (reconhecimento) | `<dd/mm/aaaa>` |
-| Data(s) das sessões de medição | `<dd/mm/aaaa>` |
+| Conversa com o orientador | whatssap |
+| Decisão (fazer ou não) | sim |
+| Data(s) das sessões de medição | 16/12/2026 |
 | Laboratório / bancada | `<sala, bancada>` |
 
-## 1. Sessão 0: reconhecimento do laboratório
-
-Objetivo: saber o que existe antes de preparar bitstreams e programas. Não mede o core ainda.
+## 1. Instrumentação
 
 ### 1.1 Instrumentos disponíveis
 
@@ -26,8 +23,8 @@ Anotar fabricante, modelo e a especificação que importa (está na etiqueta ou 
 | Instrumento | Tem? | Modelo | Especificação que importa | Valor | Observação |
 |-------------|------|--------|---------------------------|-------|------------|
 | Osciloscópio | `<s/n>` | `< >` | Banda (≥ 100 MHz), taxa de amostragem, nº de canais | `< >` | Pontas do próprio laboratório: anotar a atenuação (×1/×10) e se há terra curto (mola) |
-| Frequencímetro | `<s/n>` | `< >` | Faixa e resolução | `< >` | Opcional |
 | Termômetro / multímetro com termopar | `<s/n>` | `< >` | Resolução (°C) | `< >` | Temperatura ambiente |
+| Fonte de alimentação | sim | - | tensão x corrente  | 5V e 2A | Fonte externa par eliminar qualquer restrição de potencia da usb |
 
 O Vivado (Hardware Manager) roda no notebook próprio, com o cabo USB da placa.
 
@@ -38,18 +35,11 @@ O Vivado (Hardware Manager) roda no notebook próprio, com o cabo USB da placa.
 | Data e hora | `< >` |
 | Temperatura ambiente (°C) | `< >` |
 | Ar-condicionado ligado? | `<s/n>` |
-| Alimentação da placa | `<USB / fonte externa>` |
+| Alimentação da placa | fonte externa |
 | Placa | Nexys A7-100T, nº de série `< >` |
 
-### 1.3 Verificações rápidas
 
-- [ ] O notebook reconhece a placa no Hardware Manager.
-- [ ] O XADC aparece no Hardware Manager (*System Monitor*) e mostra temperatura, VCCINT e VCCAUX.
-- [ ] Bitstream atual carregado: `autoteste_perifericos` mostra `End PASS` e LEDs `0xA5A5`.
-- [ ] A ponta do osciloscópio alcança os pinos do PMOD com terra curto.
-- [ ] Foto da bancada montada.
-
-## 2. Teste 5: condições de cada sessão (repetir em toda sessão)
+## 2. Teste: condições de cada sessão (repetir em toda sessão)
 
 Ler o XADC pelo Hardware Manager. Antes de ler, deixar a placa ligada alguns minutos para estabilizar.
 
@@ -63,28 +53,100 @@ Referência: o *Report Power* do Vivado estima junção de 25,6 °C com 25 °C d
 
 ## 3. Teste 1: ILA × simulação (ciclo a ciclo)
 
+Plano: [planos/2026-12-13-teste1-ila.md](planos/2026-12-13-teste1-ila.md). Script: `scripts/teste1_ila.ps1`
+(só de laboratório). Tudo fica em `D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\`.
+
+**Como funciona.** O bitstream usa o top de laboratório `laboratorio/rtl/top_core_ila.sv`. Depois de gravar, o
+core fica parado em PC = 0. Ele só parte quando o **CPU_RESET** é apertado e solto (com ~21 ms de filtro contra
+repique). A ILA, armada antes, dispara no 1º ciclo do programa (`espera` = 0). A simulação (`tb_ila_ref`) grava
+os mesmos sinais desde esse mesmo ciclo. RF e RAM só voltam ao estado inicial quando a placa é gravada, por isso
+**grave a placa de novo antes de cada captura** (o `-Capturar` já faz isso).
+
+**Condições (as mesmas da simulação):** todas as chaves para baixo (0), nenhum botão além do CPU_RESET e nada
+ligado no PMOD JA.
+
 ### 3.1 Configuração
 
 | Item | Valor |
 |------|-------|
-| Commit do RTL | `< >` |
-| Programa na IMEM | `<autoteste_perifericos / outro>` |
-| Clock | 100 MHz |
-| Sinais na ILA | PC, instrução registrada, escrita no RF (habilitação, `rd`, dado), endereço/dado/escrita da `data_memory`, desvio tomado |
-| Profundidade da ILA (amostras) | `<1024/2048/4096>` |
-| Recursos da ILA (LUT/FF/BRAM, do relatório) | `< >` |
-| WNS do bitstream de debug | `< >` (comparar com o bitstream sem ILA) |
+| Commit do RTL | c1cda70 (o RTL do core não mudou; está no `resumo.txt`) |
+| Programa na IMEM | `autoteste_perifericos` |
+| Clock | 100 MHz direto (sem MMCM); core no Pblock `pb_core` (`SLICE_X8Y100:SLICE_X51Y144`, desde 14/12/2026), ILA fora |
+| Sinais na ILA | IP `ila_teste1` instanciado no `top_core_ila.sv` (desde 15/12/2026; antes era inserida depois da síntese). 11 sondas, 167 bits: PC (31 bits), instrução registrada (32), escrita no RF (`we && rd != 0`), dado do write-back (32), escrita na DMEM, `rs2` (32), `espera`, `branch_taken`, endereço da DMEM (32), região MMIO, largura da DMEM (2) |
+| Profundidade da ILA (amostras) | 8192 |
+| Recursos (core + ILA, do `resumo.txt`) | 3697 LUTs, 3429 FFs, 37,5 BRAM (as BRAM são todas da ILA) |
+| WNS do bitstream de debug | +0,143 ns, WHS +0,025 ns (fluxo `maior_esforco`, 15/12/2026, 11 sondas). Antes: 7 sondas inseridas depois da síntese +0,122 ns (14/12, mesmo Pblock; bitstream guardado em `build\lab\_ila_sondas_reduzidas\`) e +0,062 ns com o Pblock antigo `X4Y100:X39Y149`; todas as sondas com o Pblock antigo e inserção pós-síntese davam −0,319 ns |
+| Bitstream | `D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\top_core_ila.bit` |
+| Sondas (Debug probes file) | `D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\top_core_ila.ltx` |
+| Referência do xsim | `D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\sim\xsim_ref.csv` (200 000 ciclos) |
+
+#### Preparar (em casa, já feito em 13/12/2026; bitstream refeito em 15/12/2026 com a ILA no RTL e todas as sondas)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\teste1_ila.ps1 -Bit    # ~10 min: .bit, .ltx, sondas.txt, resumo.txt
+powershell -ExecutionPolicy Bypass -File .\scripts\teste1_ila.ps1 -Sim    # ~1 min: sim\xsim_ref.csv
+```
+
+#### Captura pelo script
+
+O script grava a placa, arma a ILA e escreve `>>> ILA ARMADA`. Nessa hora, aperte e solte o CPU_RESET. Ele baixa
+os dados, salva `capturas\<nome>.csv` e compara com o xsim (`capturas\<nome>_comparacao.txt`).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\teste1_ila.ps1 -Capturar                 # captura 1: início
+powershell -ExecutionPolicy Bypass -File .\scripts\teste1_ila.ps1 -Capturar -Pc 0x48         # captura 2: stress_critico
+powershell -ExecutionPolicy Bypass -File .\scripts\teste1_ila.ps1 -Capturar -Pc 0xbb4        # captura 3: 2ª rodada (varredura do PMOD)
+```
+
+Códigos de saída: 0 = sem divergências, 1 = há divergências, 2 = erro, 3 = placa não encontrada, 4 = a ILA não
+disparou (o CPU_RESET não foi apertado em 5 min).
+
+#### Captura pela GUI (Hardware Manager)
+
+1. Ligue a placa e conecte o USB. Coloque as chaves em 0 e deixe nada no JA.
+2. No Vivado: **Flow → Open Hardware Manager → Open Target → Auto Connect**.
+3. **Program Device** (clique com o botão direito em `xc7a100t_0`):
+   - *Bitstream file*: `D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\top_core_ila.bit`
+   - *Debug probes file*: `D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\top_core_ila.ltx`
+   - Clique em **Program**. A janela `hw_ila_1` abre sozinha.
+4. Na aba **Settings** da `hw_ila_1`, configure:
+   - *Trigger mode* = BASIC_ONLY;
+   - *Capture mode* = ALWAYS;
+   - *Data depth* = 8192;
+   - *Trigger position in window* = 16 (início) ou 1024 (gatilho por PC).
+5. No **Trigger Setup**, clique em **+** e adicione `espera` com `==` e o valor `0` (binário, `[B]`).
+   - Para o gatilho por PC, adicione também `pc_orig` (é o PC; ver a tabela de valores abaixo) com `==`.
+   - Deixe *Trigger condition* = **AND (Global AND)**.
+6. Clique em **Run Trigger** (▶). O status muda para *Waiting for Trigger*.
+7. Aperte e solte o **CPU_RESET**. Depois de ~21 ms o status fica *Full* e a forma de onda aparece.
+8. Exporte com **File → Export → Export ILA Data…**:
+   - *Format* = **CSV**;
+   - pasta `D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\capturas`;
+   - nome `gui_inicio.csv`, por exemplo.
+9. Compare:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\teste1_ila.ps1 -Comparar D:\valuc\tcc\processador_riscV\build\lab\teste1_ila\capturas\gui_inicio.csv
+   ```
+   Para um gatilho por PC, some `-Pc 0x48` (o mesmo PC).
+10. Para a próxima captura, volte ao passo 3 (**Program Device** de novo).
+
+Na forma de onda as sondas têm o nome da net do core mais `_orig` (`pc_orig`, `instruction_orig`,
+`write_back_data_orig`, `data_memory_addr_orig`…); `s_rf_we` e `espera` vêm do top. O script remonta os bits pelo
+`.ltx` e pelo `sondas.txt`.
+
+Valor da sonda de PC no gatilho pela GUI: a sonda `pc_orig[31:1]` guarda os bits 31..1 do PC (o bit 0 é sempre 0 e a síntese o remove), então digite **PC ÷ 2** em hexadecimal: `0x48` → `24`, `0xbb4` → `5DA`. Os valores de PC no relatório de divergências também saem nessa escala.
 
 ### 3.2 Capturas
 
-Uma linha por captura. O CSV da ILA e o da simulação ficam em `<pasta>` com o mesmo nome.
+Uma linha por captura. Os arquivos ficam em `build\lab\teste1_ila\capturas\`. Todas são comparadas com o mesmo
+`sim\xsim_ref.csv`. O 1º ciclo do programa é o ciclo 0.
 
-| # | Gatilho | Trecho do programa | Amostras | Arquivo CSV (ILA) | Arquivo CSV (xsim) | Ciclos comparados | Divergências | Observação |
-|---|---------|--------------------|----------|-------------------|--------------------|-------------------|--------------|------------|
-| 1 | Reset liberado / PC = 0 | início | `< >` | `< >` | `< >` | `< >` | `< >` | |
-| 2 | PC = `<função>` | `< >` | `< >` | `< >` | `< >` | `< >` | `< >` | |
-| 3 | Escrita no MMIO (`addr[31:28] = 4`) | `< >` | `< >` | `< >` | `< >` | `< >` | `< >` | |
-| 4 | PC = `_halt` / fim da rodada | `< >` | `< >` | `< >` | `< >` | `< >` | `< >` | |
+| # | Gatilho | Trecho do programa | 1ª vez no xsim (ciclo) | Amostras | Arquivo CSV (ILA) | Ciclos comparados | Divergências | Observação |
+|---|---------|--------------------|------------------------|----------|-------------------|-------------------|--------------|------------|
+| 1 | `espera` = 0 (partida, PC = 0) | `_start`, `main`, `run_tests`, `fib`, `stress_critico` (ciclo 3003), `espera` | 0 | 8192 | `inicio.csv` | `< >` | `< >` | script |
+| 1b | idem, pela GUI | idem | 0 | 8192 | `gui_inicio.csv` | `< >` | `< >` | GUI |
+| 2 | PC = `0x48` (`stress_critico`, vetores do caminho crítico) | `stress_critico` | 3003 | 8192 | `pc_48.csv` | `< >` | `< >` | |
+| 3 | PC = `0xbb4` (2ª rodada: lê o PMOD) | laço principal / MMIO | 99811 | 8192 | `pc_bb4.csv` | `< >` | `< >` | |
 
 **Resultado esperado:** zero divergências em todas as capturas.
 
@@ -114,7 +176,60 @@ condições do teste 5 junto.
 | 4 | `< >` | `< >` | `< >` | `< >` | `< >` | `< >` | `< >` | `< >` | |
 | … | | | | | | | | | |
 
-Programa de toggle: frequência do clock = frequência do pino × (2 × nº de instruções do laço).
+Programa de toggle (`toggle_clock`): frequência do clock = 1000 × frequência do pino JA1 (meio período de
+500 ciclos; JA2/JA3/JA4 = f_clk / 2000, 4000, 8000).
+
+#### Bitstreams preparados (14/12/2026, Pblock `SLICE_X8Y100:SLICE_X51Y144`)
+
+Refeitos em 14/12/2026 com o Pblock novo e o fluxo `maior_esforco` (o mesmo da busca do Pblock). Neste top
+(com MMCM) o resultado ficou **pior** que o do Pblock antigo: WNS a 100 MHz de +0,041 ns, contra +0,105 ns
+com `X4Y100:X39Y149` e o fluxo padrão. Com o Pblock novo, os fluxos `padrao` e `extra_timing` nem fecham
+(−0,218 e −0,209 ns). Os bitstreams antigos (13/12/2026, com as varreduras) estão guardados em
+`build\lab\_pblock_antigo\base_<app>\`, com os mesmos nomes de pasta.
+
+Todos os degraus são **o mesmo circuito físico**: cada programa foi implementado uma vez a 100 MHz
+(`bit_clock.ps1 -MHz 100 -App <app> -Tag base_<app>`) e, em cada degrau, só os parâmetros do MMCM mudam
+no checkpoint roteado (`bit_clock.ps1 -Base base_<app> -MHz <lista>`), sem novo posicionamento nem
+roteamento. O WNS abaixo é o STA desse mesmo roteamento na frequência do degrau (igual nos dois
+programas); a tabela completa (MMCM, TNS) fica em `build\lab\base_<app>\varredura.txt`.
+
+| f (MHz) | WNS do STA (ns) | `toggle_clock` (medir a frequência) | `autoteste_perifericos` (modo contínuo) |
+|---|---|---|---|
+| 100 | +0,041 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\100mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\100mhz\top_core_mmcm.bit |
+| 105 | −0,484 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\105mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\105mhz\top_core_mmcm.bit |
+| 110 | −0,917 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\110mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\110mhz\top_core_mmcm.bit |
+| 115 | −1,272 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\115mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\115mhz\top_core_mmcm.bit |
+| 120 | −1,672 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\120mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\120mhz\top_core_mmcm.bit |
+| 130 | −2,312 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\130mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\130mhz\top_core_mmcm.bit |
+| 140 | −2,860 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\140mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\140mhz\top_core_mmcm.bit |
+| 150 | −3,297 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\150mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\150mhz\top_core_mmcm.bit |
+| 160 | −3,704 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\160mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\160mhz\top_core_mmcm.bit |
+| 170 | −4,116 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\170mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\170mhz\top_core_mmcm.bit |
+| 180 | −4,445 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\180mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\180mhz\top_core_mmcm.bit |
+| 190 | −4,735 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\190mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\190mhz\top_core_mmcm.bit |
+| 200 | −4,952 | D:\valuc\tcc\processador_riscV\build\lab\base_toggle_clock\200mhz\top_core_mmcm.bit | D:\valuc\tcc\processador_riscV\build\lab\base_autoteste_perifericos\200mhz\top_core_mmcm.bit |
+
+Para gravar cada um basta trocar o *CAMINHO*:
+
+>powershell -ExecutionPolicy Bypass -File D:\valuc\tcc\processador_riscV\scripts\programar_placa.ps1 -Bit *CAMINHO*
+
+Roteiro sugerido:
+1. **Degraus grossos:** 100 → 110 → 120 → 130 → … em cada um, `toggle_clock` (anotar a frequência) e depois
+   `autoteste_perifericos`: esperar `End PASS`, apertar **BTNU** (modo contínuo) e deixar rodar o tempo fixo;
+   o display vai sozinho para a página 3 (rodadas e erros, hex; BTND para, BTNL/BTNR troca de página, página 0 = primeiro grupo que falhou). Chaves todas em 0 e nada ligado nas linhas JA7–JA10
+   (o grupo 16 espera `1111`); o fio do ESP32 no JA1 pode ficar.
+2. **Primeiro degrau com erro** (ou travado/sem `End PASS`): refinar entre ele e o anterior em passos de 2 a 5 MHz,
+   gerando na hora (~20 s por degrau, só precisa do Vivado no notebook), por exemplo:
+
+   >powershell -ExecutionPolicy Bypass -File D:\valuc\tcc\processador_riscV\scripts\bit_clock.ps1 -Base base_autoteste_perifericos -MHz 132,134,136,138
+
+   (o mesmo com `-Base base_toggle_clock` para medir a frequência; saída em `build\lab\base_<app>\<f>mhz\`).
+3. Numa frequência em que o core falha, o `toggle_clock` também pode falhar: aí a frequência vale pelo MMCM
+   configurado (já confirmado no §4.4), não pela medida.
+
+O STA a ~101 MHz é o pior caso (silício lento, junção quente, tensão mínima); em temperatura ambiente o chip
+deve passar bem acima disso. O limite do MMCM/BUFG no Artix-7 -1 (centenas de MHz) fica muito acima de
+onde a lógica do core falha, então ele não limita a varredura.
 
 | Resultado | Valor |
 |-----------|-------|

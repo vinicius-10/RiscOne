@@ -133,6 +133,13 @@ falha). Itens a planejar:
 - Bitstreams gerados (`build/lab/<f>mhz_toggle_clock/`): 10 MHz (M10/D1/O100, WNS +79,870 ns), 20 MHz (O50, WNS +32,314 ns), 100 MHz (O10, WNS +0,105 ns). 100 MHz direto sem MMCM: `build/programa/toggle_clock/top_core.bit` (`trocar_programa -Run impl_35`).
 - Desvios: (1) o Pblock do XDC aponta para `core_inst`, que no `top_core_mmcm` fica em `top_inst/core_inst`; o script reaplica o `add_cells_to_pblock` depois da síntese (o CRITICAL WARNING 12-1433 da leitura do XDC continua aparecendo e é esperado; o run de 20 MHz foi gerado antes da correção, sem Pblock, irrelevante nessa frequência). (2) Desempate do MMCM pelo VCO mais próximo de 1000 MHz em vez do maior (o maior caía no limite de 1200 MHz). (3) A base do 100 MHz direto é o `impl_35`, porque as bases de `synth.ps1 -SaveDcp` são anteriores ao RTL de ECALL/EBREAK.
 
+- Varredura de overclock (pedido do usuário, mesmo dia; decisão: **mesmo roteamento** em vez de reimplementar
+  por degrau): o `bit_clock.ps1` grava o checkpoint roteado, e `-Base <tag> -MHz <lista>` reabre esse checkpoint,
+  troca só `CLKFBOUT_MULT_F`/`DIVCLK_DIVIDE`/`CLKOUT0_DIVIDE_F` na célula do MMCM, refaz o STA e grava o `.bit`
+  (~20 s por degrau). Validado a 120 MHz: período derivado 8,333 ns, WNS −1,609 ns (base +0,105 ns a 100 MHz).
+  Bases `base_autoteste_perifericos` e `base_toggle_clock`; degraus 100–200 MHz; caminhos em
+  `DADOS_LABORATORIO.md` §4.2.
+
 ## Riscos e fora do escopo
 
 - O ESP32 mede a frequência média, não a forma de onda nem o jitter (isso fica para o osciloscópio).
